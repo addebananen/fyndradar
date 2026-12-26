@@ -3,16 +3,16 @@ export const CATS = [
   ['tv', 'TV', 'tv', ['tv', 'teve', 'oled', 'qled', 'miniled', 'projektor']],
   ['hogtalare', 'Högtalare', 'speaker', ['högtalare', 'soundbar', 'subwoofer', 'förstärkare', 'skivspelare', 'hifi', 'sonos', 'klipsch', 'bluetooth-högtalare']],
   ['horlurar', 'Hörlurar', 'headphones', ['hörlurar', 'headset', 'airpods', 'earbuds', 'lurar']],
-  ['dator', 'Datorer', 'cpu', ['dator', 'laptop', 'macbook', 'grafikkort', 'processor', 'ssd', 'rtx', 'ryzen']],
+  ['dator', 'Datorer', 'cpu', ['dator', 'laptop', 'macbook', 'grafikkort', 'processor', 'ssd', 'rtx', 'ryzen', 'tangentbord', 'datormus']],
   ['skarm', 'Skärmar', 'monitor', ['skärm', 'monitor', 'ultrawide', 'datorskärm']],
   ['mobil', 'Mobil och klocka', 'smartphone', ['mobil', 'telefon', 'iphone', 'galaxy', 'pixel', 'klocka', 'smartwatch', 'surfplatta', 'ipad']],
   ['spel', 'Gaming', 'gamepad-2', ['spel', 'ps5', 'playstation', 'xbox', 'switch', 'nintendo', 'kontroll']],
-  ['gitarr', 'Gitarr och bas', 'guitar', ['gitarr', 'elgitarr', 'bas', 'elbas', 'stratocaster', 'telecaster', 'gibson', 'fender', 'pedal', 'gitarrförstärkare']],
+  ['gitarr', 'Gitarr och bas', 'guitar', ['gitarr', 'elgitarr', 'akustisk gitarr', 'bas', 'elbas', 'stratocaster', 'telecaster', 'gibson', 'fender', 'pedal', 'gitarrförstärkare', 'basförstärkare']],
   ['keys', 'Synt och piano', 'keyboard-music', ['synt', 'synth', 'piano', 'digitalpiano', 'keyboard', 'midi', 'klaviatur']],
   ['trum', 'Trummor', 'drum', ['trummor', 'trumset', 'cajon', 'cymbal', 'virvel']],
   ['studio', 'Studio', 'mic-vocal', ['mikrofon', 'ljudkort', 'studiomonitor', 'studio', 'mixer', 'mixerbord']],
   ['sang', 'Sängar', 'bed-double', ['säng', 'kontinentalsäng', 'ramsäng', 'madrass', 'bäddmadrass']],
-  ['mobler', 'Möbler', 'sofa', ['möbel', 'möbler', 'soffa', 'fåtölj', 'stol', 'bord', 'skrivbord', 'bokhylla', 'hylla', 'tv-bänk', 'matbord']],
+  ['mobler', 'Möbler', 'sofa', ['möbel', 'möbler', 'soffa', 'spelstol', 'gamingstol', 'kontorsstol', 'fåtölj', 'stol', 'bord', 'skrivbord', 'bokhylla', 'hylla', 'tv-bänk', 'matbord']],
   ['hem', 'Hem och kök', 'house', ['dammsugare', 'robotdammsugare', 'kaffe', 'espresso', 'kaffemaskin', 'airfryer', 'lampa', 'hue', 'tvättmaskin', 'kylskåp']],
   ['foto', 'Kamera', 'camera', ['kamera', 'objektiv', 'drönare', 'gopro']],
   ['ovrigt', 'Övrigt', 'package', []],
@@ -28,7 +28,8 @@ export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const LEVEL = {super: 'Toppfynd', good: 'Bra pris', ok: 'Okej pris'};
 export const refName = d => ({avg30: `${/pricerunner/i.test(d.source || '') ? 'PriceRunners' : 'källans'} jämförpris`, prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'}[d.ref_kind]);
 export const REF_SHORT = {avg30: 'Jämförpris', prev_low: 'Lägst 30 dagar', store_before: 'Förepris'};
-export const shops = d => d.stores + (d.stores_plus ? '+' : '') + (d.stores === 1 ? ' butik' : ' butiker');
+export const shops = d => d.stores + (d.stores_plus ? '+' : '') + (d.stores === 1 ? '\u00a0butik' : '\u00a0butiker');
+export const shop = d => (d.store === 'PriceRunner' ? null : d.store); // PriceRunner är ingen butik
 export const CAP = 64;
 
 // Samma regler som fynd.score i databasen, uppdelat så att appen kan visa varför: [rubrik, förklaring, poäng, max].
@@ -51,10 +52,11 @@ export function trust(d) {
   return ['mid', 'Rimlig jämförelse', d.ref_kind === 'prev_low' ? 'Butiken måste enligt lag visa sitt lägsta pris från de senaste 30 dagarna, men andra butiker är inte jämförda.' : 'Priset är kontrollerat, men för få butiker säljer varan för en säker jämförelse.'];
 }
 
-// Samma regler som fynd.has_words: siffror och längre ord får stå mitt i ett ord, korta måste börja ett ord.
+// Samma regler som fynd.has_words: längre ord får stå mitt i ett ord, korta måste börja ett ord,
+// och en siffra i kanten får inte sitta ihop med fler siffror ("65" finns inte i "165").
 export function hasWords(hay, phrases) {
   hay = hay.toLowerCase();
-  const word = w => (w.length >= 4 || /\d/.test(w) ? hay.includes(w) : new RegExp('(^|[^\\p{L}\\p{N}_])' + w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'u').test(hay));
+  const word = w => new RegExp((/^\d/.test(w) ? '(^|[^0-9])' : w.length < 4 && !/\d/.test(w) ? '(^|[^\\p{L}\\p{N}_])' : '') + w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + (/\d$/.test(w) ? '([^0-9]|$)' : ''), 'u').test(hay);
   const words = p => p.toLowerCase().trim().split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
   return !phrases.length || phrases.some(p => { const ws = words(p); return ws.length > 0 && ws.every(word); });
 }
@@ -63,20 +65,25 @@ export const fits = (w, d) => (!w.max_price || d.price <= w.max_price) && (!w.ca
 
 const LEAD = /^((hej|jag|vill|ha|skulle|behöver|köpa|letar|efter|söker|hitta|bevaka|en|ett|någon|något|ny|nytt|nya|bra|billig|billigt|billiga)\s+)+/i, TAIL = /\s+(just nu|nu|tack|snart)$/i;
 const BRAND = 'lg sony samsung philips tcl hisense panasonic xiaomi apple iphone ipad macbook airpods google pixel oneplus jbl bose sonos klipsch marshall denon yamaha kef jamo dynavoice triangle svs sennheiser beyerdynamic akg focal genelec krk adam rode shure focusrite audient fender squier gibson epiphone ibanez prs gretsch hagström taylor martin cort schecter esp eastman boss roland korg moog arturia novation behringer nord akai casio pearl tama ludwig zildjian sabian paiste alesis asus acer msi lenovo hp dell alienware corsair logitech razer steelseries nintendo playstation xbox switch garmin fitbit oled qled miniled stratocaster telecaster precision jazzmaster särö hilding jensen hästens tempur ikea mio roborock dreame dyson ninja'.split(' ');
-// "LG OLED 55 under 12 000" blir kategori, sökord och maxpris. Bara märken, modeller och siffror blir krav; resten står kvar i titeln.
+// Ord som betyder hela kategorin, eller som bara beskriver smak, blir inga krav.
+const LOOSE = 'tv teve tvn högtalare hörlurar lurar dator datorer datorn skärm skärmar monitor datorskärm mobil mobiltelefon telefon gitarr gitarrer trummor säng sängar möbel möbler kamera stor stort stora liten litet fin fint skön skönt mjuk hård snygg bekväm svart vit grå brun beige grön blå röd tum cm och eller samt helst gärna'.split(' ');
+// "LG OLED 55 under 12 000" blir kategori, sökord och maxpris. "till vardagsrummet" är sammanhang och blir inget krav.
 export function parseQuick(input) {
   let s = ' ' + input.trim() + ' ', max = null;
   s = s.replace(/\s(?:för\s+)?(?:under|max|högst|<|upp till|billigare än|för)\s*(\d[\d\s.]*)\s*(k|tusen|tkr)?(?:\s*(?:kr|kronor|spänn|:-|sek))?(?=\s)/i, (_, n, k) => {
     max = Number(n.replace(/[\s.]/g, '')) * (k ? 1000 : 1) || null; return ' ';
   });
+  if (!max) s = s.replace(/\s(\d[\d\s.]*)\s*(?:kr|kronor|spänn|:-|sek)(?=\s)/i, (_, n) => { max = Number(n.replace(/[\s.]/g, '')) || null; return ' '; });
   const title = s.trim().replace(/\s+/g, ' ').replace(LEAD, '').replace(TAIL, '').trim() || input.trim();
-  const words = title.split(' '), low = words.map(w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+  const core = title.replace(/tv[ -]bänk/i, 'tv-bänk').replace(/\s(till|i|åt|för|vid|på|under|med)\s.*$/i, '');
+  const low = core.split(' ').map(w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
   let category = null, best = 0; // längsta träffen vinner, så "datorskärm" är en skärm och inte en dator
   for (const w of low) for (const c of CATS) for (const k of c[3]) {
     const n = w === k ? k.length + 20 : k.length >= 4 && w.includes(k) ? k.length : 0;
     if (n > best) { best = n; category = c[0]; }
   }
-  const must = low.filter((w, i) => BRAND.includes(w) || /\d/.test(w) || (!category && w.length > 1 && !/^(till|med|och|för|som|av|på|i|en|ett)$/.test(w)));
+  const stem = w => (w.length >= 6 && !/\d/.test(w) && !BRAND.includes(w) && !CATS.some(c => c[3].includes(w)) ? w.replace(/(er|ar|or)$/, '') : w);
+  const must = low.filter(w => w && !LOOSE.includes(w)).map(stem);
   return {title: cap(title), category, keywords: must.length ? [must.join(' ')] : [], max_price: max};
 }
 
