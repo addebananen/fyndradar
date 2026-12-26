@@ -52,8 +52,9 @@ const rule = d => {
   return `<div class="rule" aria-hidden="true"><b style="width:${p(d.price)}"></b>${d.low_price ? `<i style="left:${p(d.low_price)}"></i>` : ''}</div>
     <div class="rl">${d.low_price ? `<span class="lo">${d.price < d.low_price ? 'Tidigare lägst' : 'Lägst'} ${kr(d.low_price)}${d.low_note ? ', ' + esc(d.low_note) : ''}</span>` : `<span>Nu ${kr(d.price)}</span>`}${d.ref_price ? `<span>${REF_SHORT[d.ref_kind]} ${kr(d.ref_price)}</span>` : ''}</div>`;
 };
+const mark = (c, i, t) => `<span class="${c}">${icon(i)}<span class="vh">${t}. </span></span>`;
 const row = (d, my) => `<button class="row ${S.expired.includes(d.id) ? 'old' : ''}" data-act="open" data-id="${d.id}">${ring(pts(d), d.warn ? 'warn' : d.level)}
-  <span><span class="t">${esc(d.title)}</span><span class="s">${my ? `<span class="mk">${icon('list-checks')}<span class="vh">På din lista. </span></span>` : ''}${S.expired.includes(d.id) ? 'Inte bekräftat längre' : (d.confirmed && !d.warn && !old(d) ? `<span class="ok">${icon('check')}<span class="vh">Kontrollerat. </span></span>` : '') + esc(place(d))}</span></span>
+  <span><span class="t">${esc(d.title.replace(/ \(20\d\d\)$/, ''))}${my ? ' ' + mark('mk', 'list-checks', 'På din lista') : ''}</span><span class="s">${S.expired.includes(d.id) ? 'Inte bekräftat längre' : (d.confirmed && !d.warn && !old(d) ? mark('ok', 'check', 'Kontrollerat') : '') + esc(place(d))}</span></span>
   <span class="p"><b>${kr(d.price)}</b>${off(d) ? `<em class="${soft(d) ? 'q' : ''}">−${pct(d)}</em>` : '<em class="q">ingen jämförelse</em>'}</span></button>`;
 const group = (ds, my) => {
   const list = a => `<div class="group">${a.map(d => row(d, my?.has(d.id))).join('')}</div>`;
@@ -96,7 +97,7 @@ function results() {
   if (sort !== 'betyg' || q.trim()) return `<div class="sec"><h2>${ds.length} fynd</h2></div>${group(ds, my)}`;
   const out = [], sec = (t, p, a) => a.length && out.push(`<div class="sec"><h2>${t}</h2><p>${p}</p></div>${group(a, my)}`);
   const sure = ds.filter(d => !d.warn);
-  sec('Toppfynd', '65 poäng eller mer. Bocken betyder att Claude har sett priset på produktsidan.', sure.filter(d => d.level === 'super'));
+  sec('Toppfynd', '65 poäng eller mer, och kontrollerat på produktsidan', sure.filter(d => d.level === 'super'));
   sec('Bra pris', '40 till 64 poäng', sure.filter(d => d.level === 'good'));
   sec('Okej pris', 'Under 40 poäng, eller inget att jämföra med', sure.filter(d => d.level === 'ok'));
   sec('Osäkra priser', 'Kan vara riktigt bra eller helt fel. Kontrollera hos butiken.', ds.filter(d => d.warn));
