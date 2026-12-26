@@ -173,7 +173,7 @@ dialog::backdrop{background:rgba(5,1,18,.7)}
  .tabs{bottom:auto;top:18px;z-index:9}.tabs button{display:flex;align-items:center;justify-content:center;width:auto;padding:0 18px;gap:9px;min-height:42px;font-size:16px}.tabs button:hover{color:#fff}.n{position:static}
  main{padding-bottom:64px;padding-top:0;max-width:none}.lim{max-width:1240px;margin:auto}
  .head{padding-top:96px}.head h1{font-size:44px}
- .hero .scene{height:440px}.hero .sunbox{--d:300px;left:68%}.hero .pts b{font-size:128px}.hero .lowsun .pts b{font-size:100px}.hero .pts span{font-size:20px}.hero .far{height:210px}.hero .near{height:150px}.hero .sunbox{bottom:34px}
+ .hero .scene{height:496px}.hero .sunbox{--d:300px;left:68%}.hero .pts b{font-size:128px}.hero .lowsun .pts b{font-size:100px}.hero .pts span{font-size:20px}.hero .far{height:210px}.hero .near{height:150px}.hero .sunbox{bottom:34px}
  .hero .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,7,33,.82) 26%,transparent 62%)}
  .hero .body{position:absolute;left:0;right:0;bottom:34px;z-index:3;pointer-events:none}.hero .body>*{pointer-events:auto;max-width:560px}.hero .body .lim2{max-width:1240px;margin:auto}.hero .lim2>*{max-width:540px}
  .hero h2{font-size:36px}.big{font-size:76px}.hero .card{padding-top:0}
