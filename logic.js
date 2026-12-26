@@ -55,9 +55,9 @@ export function trust(d) {
 // Samma regler som fynd.has_words: längre ord får stå mitt i ett ord, korta måste börja ett ord,
 // och en siffra i kanten får inte sitta ihop med fler siffror ("65" finns inte i "165").
 export function hasWords(hay, phrases) {
-  hay = hay.toLowerCase();
+  hay = hay.toLowerCase().replace(/×/g, 'x');
   const word = w => new RegExp((/^\d/.test(w) ? '(^|[^0-9])' : w.length < 4 && !/\d/.test(w) ? '(^|[^\\p{L}\\p{N}_])' : '') + w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + (/\d$/.test(w) ? '([^0-9]|$)' : ''), 'u').test(hay);
-  const words = p => p.toLowerCase().trim().split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+  const words = p => p.toLowerCase().replace(/×/g, 'x').trim().split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
   return !phrases.length || phrases.some(p => { const ws = words(p); return ws.length > 0 && ws.every(word); });
 }
 export const fits = (w, d) => (!w.max_price || d.price <= w.max_price) && (!w.category || w.category === d.category)
@@ -66,7 +66,7 @@ export const fits = (w, d) => (!w.max_price || d.price <= w.max_price) && (!w.ca
 const LEAD = /^((hej|jag|vill|ha|skulle|behöver|köpa|letar|efter|söker|hitta|bevaka|en|ett|någon|något|ny|nytt|nya|bra|billig|billigt|billiga)\s+)+/i, TAIL = /\s+(just nu|nu|tack|snart)$/i;
 const BRAND = 'lg sony samsung philips tcl hisense panasonic xiaomi apple iphone ipad macbook airpods google pixel oneplus jbl bose sonos klipsch marshall denon yamaha kef jamo dynavoice triangle svs sennheiser beyerdynamic akg focal genelec krk adam rode shure focusrite audient fender squier gibson epiphone ibanez prs gretsch hagström taylor martin cort schecter esp eastman boss roland korg moog arturia novation behringer nord akai casio pearl tama ludwig zildjian sabian paiste alesis asus acer msi lenovo hp dell alienware corsair logitech razer steelseries nintendo playstation xbox switch garmin fitbit oled qled miniled stratocaster telecaster precision jazzmaster särö hilding jensen hästens tempur ikea mio roborock dreame dyson ninja'.split(' ');
 // Ord som betyder hela kategorin, eller som bara beskriver smak, blir inga krav.
-const LOOSE = 'tv teve tvn högtalare hörlurar lurar dator datorer datorn skärm skärmar monitor datorskärm mobil mobiltelefon telefon gitarr gitarrer trummor säng sängar möbel möbler kamera stor stort stora liten litet fin fint skön skönt mjuk hård snygg bekväm svart vit grå brun beige grön blå röd tum cm och eller samt helst gärna'.split(' ');
+const LOOSE = 'tv teve tvn högtalare hörlurar lurar dator datorer datorn skärm skärmar monitor datorskärm mobil mobiltelefon telefon gitarr gitarrer trummor säng sängar möbel möbler kamera stor stort stora liten litet fin fint skön skönt mjuk hård snygg bekväm svart vit grå brun beige grön blå röd tum cm och eller samt helst gärna minst tums från hos runt cirka ungefär storlek'.split(' ');
 // "LG OLED 55 under 12 000" blir kategori, sökord och maxpris. "till vardagsrummet" är sammanhang och blir inget krav.
 export function parseQuick(input) {
   let s = ' ' + input.trim() + ' ', max = null;
@@ -83,7 +83,9 @@ export function parseQuick(input) {
     if (n > best) { best = n; category = c[0]; }
   }
   const stem = w => (w.length >= 6 && !/\d/.test(w) && !BRAND.includes(w) && !CATS.some(c => c[3].includes(w)) ? w.replace(/(er|ar|or)$/, '') : w);
-  const must = low.filter(w => w && !LOOSE.includes(w)).map(stem);
+  const clean = t => t.split(' ').map(w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+  const extra = clean(title).slice(low.length).filter(w => /\d/.test(w) || BRAND.includes(w)); // "TV på 65 tum": storlek och märke gäller även efter på, i och med
+  const must = [...low.filter(w => w && !LOOSE.includes(w)).map(stem), ...extra];
   return {title: cap(title), category, keywords: must.length ? [must.join(' ')] : [], max_price: max};
 }
 
