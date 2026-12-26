@@ -89,6 +89,8 @@ export function readPage(html, url) {
       r.before = best?.v ?? null;
     }
   }
+  // Säger beskrivningen inget om varan tas texten efter rubriken i stället.
+  if (own.length && (!r.descr || r.descr.length < 90 || /^köp /i.test(r.descr))) { const h = body.search(/<h1[\s>]/i); if (h >= 0) r.descr = plain(body.slice(h, h + 40000)).slice(0, 1400); }
   // "Lägsta pris 30 dagar: 1 999 kr" är butikens lagstadgade uppgift. Är den samma som dagens pris räknar butiken med rean själv, och då säger den inget.
   const text = plain(body), NUM = '(\\d[\\d\\s\\u00a0.]{0,9}\\d)\\s*(?:kr|:-|sek)';
   const m = text.match(new RegExp('lägsta (?:tidigare )?pris(?:et)?[^.\\d]{0,40}(?:1-)?30[- ]dag\\w*[^\\d]{0,60}' + NUM, 'i')) || text.match(new RegExp('30[- ]dag\\w*[^.\\d]{0,12}(?:bästa|lägsta) pris[^\\d]{0,20}' + NUM, 'i')) || text.match(new RegExp('tidigare lägsta pris[^\\d]{0,20}' + NUM, 'i'));

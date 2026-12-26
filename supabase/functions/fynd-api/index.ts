@@ -95,7 +95,8 @@ async function readAll(urls: string[]) {
     for (const [i, u] of list.entries()) {
       if (Date.now() > stop) { console.error('hann inte', h, list.length - i); return; }
       if (i) await new Promise(r => setTimeout(r, shops.get(h)!.delay * 1000));
-      await readOne(u, shops);
+      const st = (await readOne(u, shops))?.status;
+      if (st === 429 || st === 403) { console.error('butiken ber oss vänta', h, st); return; }
     }
   }));
 }
