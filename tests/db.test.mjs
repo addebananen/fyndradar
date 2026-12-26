@@ -146,12 +146,12 @@ test('fakta sparas och ett osäkert pris blir aldrig toppfynd', async () => {
 
 test('roboten läser listorna, väljer nya varor och visar bara det som går att köpa med rabatt', async () => {
   const db = await fresh();
-  await db.exec(`create or replace function fynd.call_api(body jsonb) returns void language sql as $$ insert into public.calls values (body) $$; create table public.calls(b jsonb);
+  await db.exec(`create table public.calls(b jsonb); create or replace function fynd.call_api(body jsonb) returns void language sql as $$ insert into public.calls values (body) $$;
     update fynd.shops set item_re = '/vara/' where host = 'x.se'; insert into fynd.lists values ('https://x.se/rea','')`);
   assert.equal((await rows(db, 'select fynd.hunt(0) n'))[0].n, 1);
   await page(db, {url: 'https://x.se/rea', price: null, stock: null, items: [{name: 'A', url: 'https://x.se/vara/1'}, {name: 'B', url: 'https://x.se/vara/2'}, {name: 'Om oss', url: 'https://x.se/om'}, {name: 'C', url: 'https://annan.se/vara/3'}]});
   assert.equal((await rows(db, 'select fynd.hunt(1) n'))[0].n, 2);
-  assert.deepEqual((await rows(db, 'select b from public.calls order by b::text')).at(-1).b.urls.sort(), ['https://x.se/rea']);
+  assert.deepEqual((await rows(db, 'select b from public.calls')).map(r => r.b.urls.sort()), [['https://x.se/rea'], ['https://x.se/vara/1', 'https://x.se/vara/2']]);
   await page(db, {url: 'https://x.se/vara/1', price: 500, before: 1000}); await page(db, {url: 'https://x.se/vara/2', price: 500, before: 1000, stock: 'out'});
   assert.deepEqual(await rows(db, 'select url, price, ref, ref_kind, pct::float from fynd.finds()'), [{url: 'https://x.se/vara/1', price: 500, ref: 1000, ref_kind: 'store_before', pct: 50}]);
   assert.equal((await rows(db, 'select fynd.hunt(2) n'))[0].n, 0);
