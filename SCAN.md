@@ -27,7 +27,7 @@ Strax före rundan läser servern butikernas reasidor och öppnar varorna. Resul
 select * from fynd.finds(60, 10);   -- högst 60 per butik, minst 10 % rabatt
 ```
 
-Allt i listan är läst från produktsidan nyss, finns i lager och är billigare än jämförelsen. Är listan tom har körningen inte hunnit klart: kör `select fynd.hunt(0);`, vänta en minut, sedan `select fynd.hunt(1);` och `select fynd.hunt(2);` med en minut emellan.
+Allt i listan är läst från produktsidan nyss, finns i lager och är billigare än jämförelsen i `ref`. `ref_kind` säger vad jämförelsen är värd, se steg 4. Är listan tom har körningen inte hunnit klart: kör `select fynd.hunt(0);`, vänta en minut, sedan `select fynd.hunt(1);` och `select fynd.hunt(2);` med en minut emellan.
 
 Välj 10 till 30 nya fynd. Tänk som Adrian: vad hade han velat veta om?
 
@@ -54,6 +54,8 @@ En ny reasida hos en butik som redan finns läggs till så här: `insert into fy
 ## 4. Granska innan du sparar
 
 - **Är namnet och bilden samma vara?** Läs `name` och `descr`. "Soffmodul" är ofta en fotpall. En kastrull kan vara bara locket.
+- **Prishistoriken avgör.** `prev_low` och `avg30` är bevisade sänkningar: välj dem först. `store_before` (butikens förepris) och `rrp` (leverantörens rekommenderade pris) är inga bevis. Appen lägger dem för sig, de får högst 39 poäng och de ger ingen notis. Ta bara med sådana om varan är riktigt bra för Adrian, och högst fem per runda. Skriv aldrig att de är nedsatta i `verdict` eller i ett svar.
+- Vill du bevisa ett `store_before`: läs varans sida hos PriceRunner och använd `avg30`. Servern sparar också priset varje dag för allt den läser, och efter en månad använder den sin egen historik.
 - **Elektronik med bara butikens förepris (`store_before`):** kontrollera att den inte säljs billigare överallt. Läs varans sida hos PriceRunner med `fynd.probe` (adressen `https://www.pricerunner.se/pl/…`, inte `/sp/` eller `/results`, och högst tio per runda). Kostar varan lika mycket hos alla sedan länge är det inget fynd: hoppa över den.
 - Visar PriceRunner ett prisfall används det i stället: `ref_kind: "avg30"` och `source_url` till PriceRunner-sidan.
 - **Medlemspris** (beskrivningen börjar med "Medlemspris", eller det står på sidan): skriv det i `facts`.
@@ -89,7 +91,7 @@ select fynd.ingest($fynd$ { ...JSON... } $fynd$::jsonb);
 ```
 
 - Pris, jämförpris, lager, bild och betyg tas från sidan. Skiljer sig ditt `price` från sidans används sidans, och det syns i `price_from_page`.
-- `ref_kind`: `prev_low` (butiken visar sitt lägsta pris 30 dagar), `store_before` (bara butikens förepris) eller `avg30` (PriceRunner, kräver `source_url`). `fynd.finds` visar vilken som gäller.
+- `ref_kind`: `prev_low` (butiken visar sitt lägsta pris 30 dagar), `store_before` (bara butikens förepris, servern ändrar själv till `rrp` när sidan visar rekommenderat pris) eller `avg30` (PriceRunner, kräver `source_url`). `fynd.finds` visar vilken som gäller.
 - `key`: samma vara har alltid samma nyckel. Återanvänd nycklarna från `recheck`, annars tappas prishistoriken.
 - `tags`: varutypen på svenska först ("soffa", "golvlampa", "kockkniv"), sedan färg och material ("valnöt", "beige", "vit", "svart"). Det är på de orden sökningen och bevakningarna hittar rätt.
 - `category`: `tv`, `surround`, `hogtalare`, `horlurar`, `dator`, `skarm`, `mobil`, `spel`, `gitarr`, `keys`, `trum`, `studio`, `sang`, `mobler`, `lampor`, `inredning`, `kok`, `hem`, `foto`, `ovrigt`.
