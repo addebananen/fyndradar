@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
-const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
+const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy', '007_matching'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
 const fresh = async () => { const db = new PGlite(); await db.exec(sql); return db; };
 const ingest = async (db, p) => (await db.query('select fynd.ingest($1::jsonb) r', [JSON.stringify(p)])).rows[0].r;
 const rows = async (db, q, a) => (await db.query(q, a)).rows;
@@ -23,6 +23,7 @@ test('nyckelord: fras kräver alla ord, komma betyder eller', async () => {
   assert.equal(await h('Harley Benton elgitarr', ['gitarr']), true);
   assert.equal(await h('Outlet kabel', ['tv']), false);
   assert.equal(await h('A+B (x)', ['a+b']), true); assert.equal(await h('LG OLED C6 55" (2026)', ['55"']), true); assert.equal(await h('Sony WH-1000XM5', ['sony xm5']), true);
+  assert.equal(await h('LG OLED C6 55" 55 tum 165 hz', ['65']), false); assert.equal(await h('Särö 180×200 180 cm', ['80']), false); assert.equal(await h('Särö 180×200', ['180']), true);
 });
 test('bevakning ger en notis, inte samma igen, men en till när priset sjunker', async () => {
   const db = await fresh();
@@ -106,4 +107,10 @@ test('fakta sparas och ett osäkert pris blir aldrig toppfynd', async () => {
   const [d] = await rows(db, 'select score, level, facts, confirmed from fynd.deals');
   assert.deepEqual(d, {score: 64, level: 'good', facts: [['Frakt', 'Fri']], confirmed: true});
   assert.equal((await rows(db, `select fynd.score(5000,10000,'prev_low',null,1) s`))[0].s, 56);
+});
+
+test('PriceRunner nämns aldrig som butik i en notis', async () => {
+  const db = await fresh(); await db.exec(`insert into fynd.watches(title,category) values('TV','tv')`);
+  await ingest(db, {deals: [deal({store: 'PriceRunner'})]});
+  assert.equal((await rows(db, 'select body from fynd.notices'))[0].body, '26,0\u00a0% under jämförpriset, 57 poäng. Bevakning: TV.');
 });

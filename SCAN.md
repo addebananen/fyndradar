@@ -97,6 +97,7 @@ select fynd.ingest($fynd$ { ...JSON... } $fynd$::jsonb);
 ```
 
 - `key`: samma vara ska alltid ha samma nyckel, även när en annan butik är billigast. Återanvänd nycklarna från `recheck`, annars tappas prishistoriken.
+- `tags`: skriv alltid varutypen på svenska först, till exempel "elgitarr", "soundbar", "subwoofer", "kontinentalsäng", "soffa", "spelstol". Det är på de orden bevakningarna hittar rätt.
 - `category`: `tv`, `hogtalare`, `horlurar`, `dator`, `skarm`, `mobil`, `spel`, `gitarr`, `keys`, `trum`, `studio`, `sang`, `mobler`, `hem`, `foto`, `ovrigt`.
 - `store`: butiken som är billigast. Vet du inte vilken, skriv "PriceRunner".
 - `stores`: antal butiker som säljer varan. Står det "9+" på sidan skriver du `"9+"`, inte 9.
