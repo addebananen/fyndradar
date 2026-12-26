@@ -65,6 +65,9 @@ export function readPage(html, url) {
   r.stock ??= stockOf(metas['product:availability'] ?? metas['og:availability']);
   r.name ||= metas['og:title'] || plain((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1]) || null;
   r.image ||= abs(metas['og:image'] || '');
+  // Ellos och Homeroom visar första färgens bild i koden. Adressens två sista siffror är färgen, och bilderna är annars 4000 pixlar höga.
+  const col = (url.match(/\/(\d{6,}-\d\d)(?:$|\?)/) || [])[1];
+  if (/assets\.ellosgroup\.com/.test(r.image || '')) r.image = (col ? r.image.replace(new RegExp(col.slice(0, -2) + '\\d\\d'), col) : r.image).replace(/\?.*$/, '') + '?w=600';
   r.descr ||= (metas['og:description'] || metas.description || '').slice(0, 700) || null;
   if (r.price === null && !own.length) { // en listsida: ge länkarna, så att rätt vara kan läsas i nästa steg
     const by = new Map();

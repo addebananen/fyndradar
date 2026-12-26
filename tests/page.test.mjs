@@ -54,3 +54,7 @@ test('"Tid. lägsta pris" räknas som lägsta pris 30 dagar', () => {
   const r = readPage(ld({'@type': 'Product', name: 'Lampa', offers: offer(400)}) + '<h1>Lampa</h1><b>400 SEK</b> <s>799 SEK</s> <p>Tid. lägsta pris: 591 SEK</p>', 'https://x.se/a');
   assert.equal(r.low30, 591);
 });
+test('Ellos bild följer vald färg och hämtas i lagom storlek', () => {
+  const r = readPage(ld({'@type': 'Product', name: 'Soffa', image: 'https://assets.ellosgroup.com/i/ellos/ell_1974125-01_Fs', offers: offer(400)}), 'https://www.homeroom.se/ellos-home/soffa/1974125-02');
+  assert.equal(r.image, 'https://assets.ellosgroup.com/i/ellos/ell_1974125-02_Fs?w=600');
+});
