@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
-const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy', '007_matching', '008_sizes', '009_live', '011_robot'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
+const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy', '007_matching', '008_sizes', '009_live', '011_robot', '014_history'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
 const fresh = async () => { const db = new PGlite(); await db.exec(sql); await db.exec(`insert into fynd.shops values ('x.se','Butiken');insert into fynd.shops(host,name,compare) values('jfr.se','Jämförelsen',true)`); return db; };
 const raw = async (db, p) => (await db.query('select fynd.ingest($1::jsonb) r', [JSON.stringify(p)])).rows[0].r;
 // Butikens sida visar samma pris som testet anger, och varan finns i lager.
@@ -16,7 +16,7 @@ const deal = o => ({key: 'lg-c6-65', title: 'LG C6 65"', category: 'tv', tags: [
 test('betyg: butikens före-pris väger mindre än snittpris', async () => {
   const db = await fresh();
   const [r] = await rows(db, `select fynd.score(700,1000,'avg30',null,1) a, fynd.score(700,1000,'store_before',null,1) b, fynd.score(1000,1000,'avg30',null,1) c, fynd.score(500,1000,'avg30',500,5) d, fynd.score(1200,1000,'avg30',null,0) e, fynd.score(500,null,null,null,0) f`);
-  assert.deepEqual(r, {a: 52, b: 31, c: 0, d: 100, e: 0, f: 0});
+  assert.deepEqual(r, {a: 52, b: 26, c: 0, d: 100, e: 0, f: 0});
 });
 test('nyckelord: fras kräver alla ord, komma betyder eller', async () => {
   const db = await fresh();
@@ -141,7 +141,7 @@ test('fakta sparas och ett osäkert pris blir aldrig toppfynd', async () => {
   await ingest(db, {deals: [deal({price: 9990, warn: 'Bara en butik', facts: [['Frakt', 'Fri']], rating: 4.7, confirmed: true})]});
   const [d] = await rows(db, 'select score, level, facts, confirmed from fynd.deals');
   assert.deepEqual(d, {score: 64, level: 'good', facts: [['Frakt', 'Fri']], confirmed: true});
-  assert.equal((await rows(db, `select fynd.score(5000,10000,'prev_low',null,1) s`))[0].s, 56);
+  assert.equal((await rows(db, `select fynd.score(5000,10000,'prev_low',null,1) s`))[0].s, 63);
 });
 
 test('roboten läser listorna, väljer nya varor och visar bara det som går att köpa med rabatt', async () => {
@@ -155,4 +155,16 @@ test('roboten läser listorna, väljer nya varor och visar bara det som går att
   await page(db, {url: 'https://x.se/vara/1', price: 500, before: 1000}); await page(db, {url: 'https://x.se/vara/2', price: 500, before: 1000, stock: 'out'});
   assert.deepEqual(await rows(db, 'select url, price, ref, ref_kind, pct::float from fynd.finds()'), [{url: 'https://x.se/vara/1', price: 500, ref: 1000, ref_kind: 'store_before', pct: 50}]);
   assert.equal((await rows(db, 'select fynd.hunt(2) n'))[0].n, 0);
+});
+test('prishistorik: rek. pris och förepris ger aldrig bra pris, bevisad sänkning gör det', async () => {
+  const db = await fresh(), one = async k => (await rows(db, 'select ref_kind, ref_price, level, score, flat, fynd.live(d) l from fynd.deals d where key = $1', [k]))[0];
+  const add = async (k, o) => { await page(db, {url: 'https://x.se/' + k, price: 1000, ...o}); const r = await raw(db, {deals: [deal({key: k, price: 1000, ref_kind: 'store_before'})]}); assert.deepEqual(r.errors, []); return one(k); };
+  assert.deepEqual([(await add('rek', {before: 3000, basis: 'rrp'})).ref_kind, (await one('rek')).level], ['rrp', 'ok']);
+  assert.deepEqual([(await add('fore', {before: 3000})).ref_kind, (await one('fore')).level], ['store_before', 'ok']);
+  assert.deepEqual([(await add('lag', {before: 3000, low30: 2000})).ref_kind, (await one('lag')).level], ['prev_low', 'good']);
+  // En månads egna mätningar avgör: dyrare förut är en riktig sänkning, samma pris är ingen rea.
+  await db.exec(`insert into fynd.history select u, current_date - g, p from (values ('https://x.se/rek', 1500), ('https://x.se/fore', 1000)) v(u, p), generate_series(1, 35) g`);
+  await page(db, {url: 'https://x.se/rek', price: 1000, before: 3000, basis: 'rrp'}); await page(db, {url: 'https://x.se/fore', price: 1000, before: 3000});
+  assert.deepEqual([(await one('rek')).ref_kind, (await one('rek')).ref_price, (await one('rek')).l], ['own', 1500, true]);
+  assert.deepEqual([(await one('fore')).flat, (await one('fore')).l], [true, false]);
 });

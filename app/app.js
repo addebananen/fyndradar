@@ -1,7 +1,7 @@
 import {API, SCAN_DOC} from './config.js';
 import {icon} from './icons.js';
 import {scene, ring} from './scene.js';
-import {CATS, GROUPS, inFilter, why, cat, esc, kr, num, off, pct, LEVEL, cap, CAP, refName, shops, shop, REF_SHORT, scoreParts, trust, fits, hasWords, parseQuick, when, nextScan, remindTimes, clock} from './logic.js';
+import {CATS, GROUPS, inFilter, why, cat, esc, kr, num, off, pct, LEVEL, cap, CAP, refName, shops, shop, REF_SHORT, scoreParts, trust, proven, fits, hasWords, parseQuick, when, nextScan, remindTimes, clock} from './logic.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet'), toastBox = $('#toast');
 const store = {get: k => { try { return JSON.parse(localStorage.getItem('fynd-' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('fynd-' + k, JSON.stringify(v)); } catch { /* fullt eller blockerat */ } }};
@@ -42,8 +42,9 @@ function load() {
 const deal = id => S.deals.find(d => d.id === id);
 const mine = () => new Set(S.watches.filter(w => w.active).flatMap(w => w.deals));
 const pts = d => (d.ref_price || d.low_price ? d.score : null); // utan jämförelse finns ingen poäng att visa
-const soft = d => d.ref_kind === 'store_before';
+const soft = d => !proven(d);
 const place = d => [shop(d), d.condition === 'bstock' && 'fyndvara', d.condition === 'used' && 'begagnad', 'i\u00a0lager'].filter(Boolean).join(', ');
+const sure = d => (proven(d) && !gone(d) ? mark('ok', 'check', 'Prissänkningen är bekräftad') : '');
 const checked = () => S.deals.map(d => d.checked_at).filter(Boolean).sort().at(-1);
 // Butikens produktbild. Saknas den, eller går den inte att hämta, visas kategorins ikon.
 const pic = (d, c = '', lazy = true) => `<span class="pic ${c}">${d.image ? `<img src="${esc(d.image)}" alt="" ${lazy ? 'loading="lazy"' : ''} decoding="async" referrerpolicy="no-referrer">` : ''}${icon(cat(d.category)[2])}</span>`;
@@ -58,7 +59,7 @@ const mark = (c, i, t) => `<span class="${c}">${icon(i)}<span class="vh">${t}. <
 const titled = (t, my) => { if (!my) return esc(t); const i = t.lastIndexOf(' ') + 1; return `${esc(t.slice(0, i))}<span class="nb">${esc(t.slice(i))}${mark('mk', 'list-checks', 'På din lista')}</span>`; }; // ikonen hålls ihop med sista ordet
 const gone = d => S.expired.includes(d.id), short = d => d.title.replace(/ \(20\d\d\)$/, '');
 const row = (d, my) => `<button class="row ${gone(d) ? 'old' : ''}" data-act="open" data-id="${d.id}"><span class="shot">${pic(d)}${ring(pts(d), d.warn ? 'warn' : d.level)}</span>
-  <span class="tx"><span class="t">${titled(short(d), my)}</span><span class="s">${esc(gone(d) ? why(d) : place(d))}</span></span>
+  <span class="tx"><span class="t">${titled(short(d), my)}</span><span class="s">${sure(d)}${esc(gone(d) ? why(d) : place(d))}</span></span>
   <span class="p"><b>${kr(d.price)}</b>${off(d) ? `<em class="${soft(d) ? 'q' : ''}">−${pct(d)}</em>` : ''}</span></button>`;
 // Stort kort med bild, för raden med toppfynd.
 const tile = (d, my) => `<button class="tile" data-act="open" data-id="${d.id}"><span class="shot">${pic(d, 'big')}${ring(pts(d), d.warn ? 'warn' : d.level)}${off(d) ? `<em>−${pct(d)}</em>` : ''}</span><b>${kr(d.price)}</b><span class="t">${titled(short(d), my?.has(d.id))}</span><span class="s">${esc(place(d))}</span></button>`;
@@ -81,7 +82,7 @@ function sorted(ds) {
 }
 const live = () => S.deals.filter(d => !S.expired.includes(d.id));
 function viewDeals() {
-  const all = live(), my = mine(), rank = (a, b) => b.score - a.score || off(b) - off(a), ok = all.filter(d => !d.warn && d.ref_price > d.price).sort(rank);
+  const all = live(), my = mine(), rank = (a, b) => b.score - a.score || off(b) - off(a), cand = all.filter(d => !d.warn && d.ref_price > d.price).sort(rank), ok = cand.some(proven) ? cand.filter(proven) : cand;
   const top1 = ok[0], mineBest = ok.find(d => my.has(d.id) && d.level !== 'ok'), own = mineBest && mineBest.score >= top1.score - 15 ? mineBest : null, best = own || top1;
   if (!best) return `<section class="hero"><div class="scene-wrap">${scene(undefined, 'Neonstad i solnedgång')}</div>${top()}</section><div class="empty"><h2>Inga fynd just nu</h2><p>Claude letar igen ${nextScan(S.settings?.scan_times) ? 'klockan ' + clock(nextScan(S.settings.scan_times)) : 'snart'}. Lägg till det du är ute efter så länge, så letar den efter just det.</p><button class="btn" data-act="tab" data-v="lista">Lägg till på min lista</button></div>`;
   const cats = CATS.filter(c => all.some(d => d.category === c[0]));
@@ -96,20 +97,21 @@ function viewDeals() {
 }
 function results() {
   const my = mine(); let ds = live();
-  if (filter === 'min') ds = ds.filter(d => my.has(d.id)); else if (filter !== 'alla') ds = ds.filter(d => inFilter(filter, d.category));
+  if (filter === 'min') ds = ds.filter(d => my.has(d.id)); else if (filter === 'obevisad') ds = ds.filter(d => !proven(d)); else if (filter !== 'alla') ds = ds.filter(d => inFilter(filter, d.category));
   if (q.trim()) ds = ds.filter(d => hasWords([d.title, d.store, cat(d.category)[1], ...(d.tags || [])].join(' '), [q]));
   ds = sorted(ds);
   if (!ds.length) return `<div class="empty"><h2>${q.trim() ? `Inget fynd på ”${esc(q.trim())}”` : 'Inga fynd här just nu'}</h2><p>Lägg det på din lista, så letar Claude efter det i varje sökrunda och säger till när priset är bra.</p><button class="btn" data-act="new" data-v="${esc(q.trim() || (filter === 'alla' || filter === 'min' || filter[1] === ':' ? '' : cat(filter)[1]))}">Lägg till på min lista</button>${q.trim() ? `<a class="btn alt" href="https://www.prisjakt.nu/s/${encodeURIComponent(q.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'))}/" target="_blank" rel="noopener">Sök på Prisjakt</a>` : ''}</div>`;
-  if (sort !== 'betyg' || q.trim() || filter !== 'alla') return `<div class="sec"><h2>${filter[1] === ':' ? GROUPS.find(g => 'g:' + g[0] === filter)[1] : filter === 'min' ? 'På min lista' : filter !== 'alla' ? cat(filter)[1] : 'Alla'}</h2><p>${ds.length} fynd i lager just nu</p></div>${group(ds, my)}`;
+  if (sort !== 'betyg' || q.trim() || filter !== 'alla') return `<div class="sec"><h2>${filter[1] === ':' ? GROUPS.find(g => 'g:' + g[0] === filter)[1] : filter === 'min' ? 'På min lista' : filter === 'obevisad' ? 'Rabatten är inte bekräftad' : filter !== 'alla' ? cat(filter)[1] : 'Alla'}</h2><p>${ds.length} fynd i lager just nu</p></div>${group(ds, my)}`;
   // Toppfynden först, men högst fyra per kategori så att raden blir blandad.
-  const seen = {}, top = ds.filter(d => d.level === 'super' && !d.warn && (seen[d.category] = (seen[d.category] || 0) + 1) <= 4).slice(0, 14), tiles = top.length > 2, rest = tiles ? ds.filter(d => !top.includes(d)) : ds;
+  const seen = {}, top = ds.filter(d => d.level === 'super' && !d.warn && (seen[d.category] = (seen[d.category] || 0) + 1) <= 4).slice(0, 14), tiles = top.length > 2, firm = ds.filter(proven), loose = ds.filter(d => !proven(d)), rest = tiles ? firm.filter(d => !top.includes(d)) : firm;
   return (tiles ? `<div class="sec"><h2>Toppfynd</h2><p>65 poäng eller mer av 100</p></div><div class="tiles">${top.map(d => tile(d, my)).join('')}</div>` : '')
     + GROUPS.map(([id, t, cs]) => {
       const every = ds.filter(d => cs.includes(d.category)), a = rest.filter(d => cs.includes(d.category)); if (!a.length) return '';
       // Ett par ur varje kategori, inte sex av samma sort.
       const n = {}, mix = [...a].map((d, i) => [Math.floor((n[d.category] = (n[d.category] || 0) + 1, n[d.category] - 1) / 2), i, d]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2]);
       return `<div class="sec"><h2>${t}</h2><p>${cs.filter(c => every.some(d => d.category === c)).map(c => cat(c)[1]).join(', ')}</p></div>${group(mix, my)}${every.length > mix.length ? `<button class="link all" data-act="filter" data-v="g:${id}">Visa alla ${every.length}${icon('chevron-right')}</button>` : ''}`;
-    }).join('');
+    }).join('')
+    + (loose.length ? `<div class="sec"><h2>Rabatten är inte bekräftad</h2><p>Butikens egen jämförelse, utan prishistorik. Kan ändå vara ett bra köp.</p></div>${group(loose.slice(0, 8), my)}${loose.length > 8 ? `<button class="link all" data-act="filter" data-v="obevisad">Visa alla ${loose.length}${icon('chevron-right')}</button>` : ''}` : '');
 }
 const NOTIFY = {good: 'notis vid bra pris', all: 'notis för allt', super: 'notis vid toppfynd', off: 'inga notiser'};
 function watchCard(w) {
@@ -204,7 +206,7 @@ function dealSheet(id, keep) {
     <div class="tr ${gone(d) ? 'low' : 'high'}" id="live" role="status">${liveNote(d)}</div>
     <div class="tr ${tl}">${icon({high: 'check', mid: 'search', low: 'eye-off'}[tl])}<div><b>${tt}</b><small>${esc(tx)}</small></div></div>
     ${d.verdict ? `<section class="blk"><h3>Claudes bedömning</h3><p>${esc(d.verdict)}</p></section>` : ''}
-    ${pts(d) === null ? '' : `<section class="blk"><h3>Därför ${d.score} poäng</h3>${parts.map(([t, x, p, m]) => `<div class="sc"><b>${t}</b><span>${p} av ${m}</span><div class="m"><i style="width:${100 * p / m}%"></i></div><small>${esc(x)}</small></div>`).join('')}${raw > CAP && d.score === CAP ? `<div class="sc"><b>Något att tänka på</b><span>−${raw - CAP}</span><small>Poängen stannar på ${CAP} när varan har en skavank eller annat du bör veta</small></div>` : ''}<div class="sum"><span>Totalt</span><span>${d.score} av 100</span></div></section>`}
+    ${pts(d) === null ? '' : `<section class="blk"><h3>Därför ${d.score} poäng</h3>${parts.map(([t, x, p, m]) => `<div class="sc"><b>${t}</b><span>${p} av ${m}</span><div class="m"><i style="width:${100 * p / m}%"></i></div><small>${esc(x)}</small></div>`).join('')}${!proven(d) && raw > d.score ? `<div class="sc"><b>Ingen bevisad prishistorik</b><span>−${raw - d.score}</span><small>Poängen stannar på 39 när det inte går att bevisa att priset har sänkts</small></div>` : raw > CAP && d.score === CAP ? `<div class="sc"><b>Något att tänka på</b><span>−${raw - CAP}</span><small>Poängen stannar på ${CAP} när varan har en skavank eller annat du bör veta</small></div>` : ''}<div class="sum"><span>Totalt</span><span>${d.score} av 100</span></div></section>`}
     <section class="blk"><h3>Fakta</h3><dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>
     <section class="blk"><h3>Prishistorik</h3>${history(d)}</section>
     <section class="blk" id="rem"><h3>Påminn mig</h3>${rem ? `<p>Du får en notis ${when(rem.at)}.</p><button class="link red" data-act="unremind" data-id="${id}">Ta bort påminnelsen</button>` : `<div class="times">${remindTimes(d).map(([t, at]) => `<button data-act="remind" data-id="${id}" data-v="${at.toISOString()}"><span>${t}</span>${icon('plus', 'muted')}</button>`).join('')}<label class="vh" for="rt">Egen tid</label><div class="code" style="margin:0"><input id="rt" type="datetime-local"><button class="btn alt" data-act="remindat" data-id="${id}">Spara</button></div></div>`}</section>

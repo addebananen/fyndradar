@@ -58,3 +58,11 @@ test('Ellos bild följer vald färg och hämtas i lagom storlek', () => {
   const r = readPage(ld({'@type': 'Product', name: 'Soffa', image: 'https://assets.ellosgroup.com/i/ellos/ell_1974125-01_Fs', offers: offer(400)}), 'https://www.homeroom.se/ellos-home/soffa/1974125-02');
   assert.equal(r.image, 'https://assets.ellosgroup.com/i/ellos/ell_1974125-02_Fs?w=600');
 });
+test('vad det överstrukna priset betyder', () => {
+  const p = (t, u) => readPage(ld({'@type': 'Product', name: 'X', image: 'https://i.se/x-7', offers: {...offer(899), priceSpecification: [{price: 899}, {price: 2410, priceType: 'https://schema.org/StrikethroughPrice'}]}}) + '<h1>X</h1>' + t, u || 'https://x.se/a');
+  const a = p('<b>899 kr</b><span>2 410 kr</span><span>Rek. pris*</span>'); assert.deepEqual([a.before, a.basis, a.low30], [2410, 'rrp', null]);
+  const b = p('<span>Rek. pris</span> <span>2 410,00 kr</span> <b>899 kr</b>'); assert.equal(b.basis, 'rrp');
+  const c = p('<b>899</b><s>2 410</s><script>{"d":"Överstruket pris avser det lägsta priset hos Kjell & Company på den här produkten under de senaste 30 dagarna före kampanjstart."}</script>'); assert.deepEqual([c.low30, c.basis], [2410, undefined]);
+  const d = p('<b>899</b><script>{"salesPriceInclVat":899,"comparePriceInclVat":1299},"imageUrl":"https://a/x-7"</script>', 'https://royaldesign.se/x?p=1'); assert.equal(d.low30, 1299);
+  assert.equal(p('<b>899</b><s>2 410</s>').basis, undefined);
+});

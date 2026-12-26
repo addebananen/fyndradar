@@ -106,6 +106,18 @@ export function readPage(html, url) {
   const m = text.match(new RegExp('lägsta (?:tidigare )?pris(?:et)?[^.\\d]{0,40}(?:1-)?30[- ]dag\\w*[^\\d]{0,60}' + NUM, 'i')) || text.match(new RegExp('30[- ]dag\\w*[^.\\d]{0,12}(?:bästa|lägsta) pris[^\\d]{0,20}' + NUM, 'i')) || text.match(new RegExp('(?:tidigare|tid\\.) lägsta pris[^\\d]{0,20}' + NUM, 'i'));
   const lp = body.match(/class="price-history-lowest-price"[^>]*>\s*([\d\s]+)/i);
   if (lp) r.low30 = money(lp[1]); else if (m) r.low30 = money(m[1].replace(/[.\s\u00a0]/g, ''));
+  // Vad betyder det överstrukna priset? Kjell och Cervera skriver själva att det är det lägsta priset 30 dagar före rean.
+  if (r.before && !r.low30 && /överstruket pris[^"<]{0,40}lägsta pris(?:et)?[^"<]{0,90}30 dagarna/i.test(html)) r.low30 = r.before;
+  // Royal Design lägger lägsta pris 30 dagar i sin data, ett per färg. Bilden pekar ut rätt färg.
+  if (r.before && /royaldesign\.se/.test(url)) {
+    const tail = (r.image || '').split('/').pop(), v = [...html.matchAll(/"salesPriceInclVat":([\d.]+)[^{}]*?"comparePriceInclVat":([\d.]+)\}[\s\S]{0,1500}?"imageUrl":"[^"]*\/([^"/]+)"/g)].find(m => m[3] === tail && Number(m[1]) === r.price);
+    if (v) r.low30 = money(v[2]);
+  }
+  // "Rek. pris" är leverantörens förslag och säger inget om vad varan har kostat i butiken.
+  if (r.before && !r.low30) {
+    const f = String(r.before).replace(/\B(?=(\d{3})+$)/g, '[\\s.\u00a0]?'), h = Math.max(0, body.search(/<h1[\s>]/i)), t = plain(body.slice(h, h + 60000));
+    if (new RegExp('(?:rek\\.? ?(?:ca\\.? ?)?pris|rekommenderat pris|cirkapris)\\*?[^\\d]{0,20}' + f + '(?!\\d)|(?<!\\d)' + f + '(?:[,.]\\d\\d)?\\s*(?:kr|:-)?\\s*rek\\.? ?pris', 'i').test(t)) r.basis = 'rrp';
+  }
   if (r.low30 === r.price) r.low30 = null;
   if (r.member) r.descr = 'Medlemspris. ' + (r.descr || '');
   return r;

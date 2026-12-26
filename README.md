@@ -23,7 +23,19 @@ Roboten presenterar sig som `Fyndradar/1.0`, följer butikernas robots.txt och s
 | Lägsta kända pris | 20, eller 12 inom 3 % från det |
 | Minst tre butiker att jämföra | 10 |
 
-Butikens uppgivna 30-dagarslägsta räknas till 80 % och butikens eget förepris till 60 %. Fynd med en varning stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/003_facts.sql` och `004_accuracy.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
+Hur mycket rabatten räknas beror på vad den går att bevisa med:
+
+| Jämförelse | Räknas till | Bevis? |
+| --- | --- | --- |
+| PriceRunners pris de senaste 30 dagarna | 100 % | Ja |
+| Appens egna mätningar under minst en månad | 100 % | Ja |
+| Butikens lägsta pris 30 dagar före rean (krav enligt lag) | 90 % | Ja |
+| Butikens eget förepris | 50 % | Nej |
+| Leverantörens rekommenderade pris | 35 % | Nej |
+
+Utan bevis kan ett fynd aldrig bli mer än "Okej pris", det ger ingen notis och det visas i en egen avdelning. Servern sparar dessutom priset varje dag för alla varor den läser (`fynd.history`). Har en vara haft samma pris i en månad är det ingen rea, och då försvinner den.
+
+Fynd med en varning stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/014_history.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
 
 ## Utveckla
 

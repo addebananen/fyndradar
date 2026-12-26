@@ -22,7 +22,7 @@ test('snabbtext tolkas', () => {
 test('poängdelarna summerar till databasens betyg', () => {
   const s = d => L.scoreParts(d).reduce((a, p) => a + p[2], 0);
   assert.equal(s({price: 18490, ref_price: 24990, ref_kind: 'avg30', low_price: 17990, stores: 9}), 69);
-  assert.equal(s({price: 5000, ref_price: 10000, ref_kind: 'prev_low', stores: 1}), 56);
+  assert.equal(s({price: 5000, ref_price: 10000, ref_kind: 'prev_low', stores: 1}), 63);
 });
 test('matchning, tider och format', () => {
   const d = {title: 'LG OLED C6 55" (2026)', tags: ['55 tum'], category: 'tv', price: 14490};
