@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 const root = new URL('../app/', import.meta.url).pathname, sql = f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8');
-const db = new PGlite(); await db.exec(await sql('001_core')); await db.exec(await sql('003_facts'));
+const db = new PGlite(); await db.exec(await sql('001_core')); await db.exec(await sql('003_facts')); await db.exec(await sql('004_accuracy'));
 const one = async (s, a) => (await db.query(s, a)).rows[0];
 const empty = process.argv.includes('--empty'), pend = process.argv.includes('--pending');
 if (!empty) {

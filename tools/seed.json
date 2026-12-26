@@ -1,11 +1,10 @@
 {
- "summary": "Mellandagsrean är i gång. LG:s OLED-serie C6 är det starkaste fyndet: flera butiker har samma låga pris. Bland instrumenten sticker Yamaha Revstar och Eastman Juliet ut. Sängar har stora procentsatser, men de bygger på butikernas egna jämförpriser.",
+ "summary": "Mellandagsrean är i gång. LG:s OLED-serie C6 är det starkaste fyndet: flera butiker har samma låga pris. Bland instrumenten sticker Yamaha Revstar och Eastman Juliet ut. Sängar har stora procentsatser, men de bygger på butikens egna jämförpriser.",
  "sources": [
   "PriceRunner",
   "Thomann",
   "Inet",
   "Mio",
-  "JYSK",
   "Hembiobutiken",
   "HurBra",
   "Ljud & Bild"
@@ -114,17 +113,30 @@
     "165 hz",
     "skärm"
    ],
-   "store": "9 butiker",
+   "store": "Webhallen",
    "url": "https://www.pricerunner.se/pl/2-3523785235/TV/LG-48-OLED-Evo-C65-4K-TV-priser",
    "price": 11990,
-   "verdict": "Bästa C6 om rummet är litet, eller som stor spelskärm.",
+   "verdict": "Sex butiker har samma pris. Bra C6 om rummet är litet, eller som stor spelskärm.",
    "source": "PriceRunner",
    "source_url": "https://www.pricerunner.se/pl/2-3523785235/TV/LG-48-OLED-Evo-C65-4K-TV-priser",
    "condition": "new",
    "ref_price": 19990,
    "ref_kind": "avg30",
    "stores": 9,
+   "ends_at": "2027-01-03T22:59:00Z",
    "facts": [
+    [
+     "Frakt",
+     "Fri hos Webhallen"
+    ],
+    [
+     "Leverans",
+     "0–3 dagar"
+    ],
+    [
+     "Samma pris hos",
+     "LG, Tele-Hå, Elon, Power, Hembiobutiken"
+    ],
     [
      "Skärm",
      "48 tum, OLED evo, 4K"
@@ -134,7 +146,7 @@
      "165 Hz"
     ]
    ],
-   "confirmed": false
+   "confirmed": true
   },
   {
    "key": "lg-oled65c65",
@@ -155,7 +167,7 @@
    "condition": "new",
    "ref_price": 24990,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "low_price": 17990,
    "low_note": "Black Week 2026",
    "ends_at": "2027-01-03T22:59:00Z",
@@ -197,7 +209,7 @@
     "4k",
     "google tv"
    ],
-   "store": "1 butik",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/2-3540518372/TV/TCL-55-MQLED80L-4K-QLED-TV-priser",
    "price": 8990,
    "verdict": "Samma pris som under Black Week, då Ljud & Bild kallade det modellens lägsta. Finns bara i en butik, så förepriset säger inte så mycket.",
@@ -300,7 +312,7 @@
     "4k",
     "ambilight"
    ],
-   "store": "7 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/2-3547171837/TV/Philips-55-OLED811-4K-OLED-Ambilight-Smart-TV-priser",
    "price": 13990,
    "verdict": "Ambilight är inbyggt, så du slipper en egen LED-lösning bakom tv:n.",
@@ -322,7 +334,7 @@
     "4k",
     "ambilight"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/2-3523785891/TV/Philips-PUS8001-4K-Ambilight-LED-Smart-TV-priser",
    "price": 6990,
    "verdict": "Enklare panel, men mycket tv och Ambilight för pengarna.",
@@ -331,7 +343,7 @@
    "condition": "new",
    "ref_price": 8774,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {
@@ -343,17 +355,31 @@
     "bärbar",
     "jbl"
    ],
-   "store": "9 butiker",
+   "store": "Elgiganten",
    "url": "https://www.pricerunner.se/pl/267-3400711622/Hoegtalare/JBL-Charge-6-Blue-priser",
-   "price": 1487,
-   "verdict": "Priset gäller den blå. Rosa, röd och Squad kostar nästan lika mycket.",
+   "price": 1490,
+   "verdict": "Samma pris i minst fem butiker med fri frakt. Rosa, röd och Squad kostar lika mycket.",
    "source": "PriceRunner",
    "source_url": "https://www.pricerunner.se/pl/267-3400711622/Hoegtalare/JBL-Charge-6-Blue-priser",
    "condition": "new",
    "ref_price": 1942,
    "ref_kind": "avg30",
-   "stores": 9,
-   "confirmed": false
+   "stores": 15,
+   "facts": [
+    [
+     "Frakt",
+     "Fri"
+    ],
+    [
+     "Samma pris hos",
+     "Webhallen, Scandinavian Photo, Elon, Amazon"
+    ],
+    [
+     "Färg",
+     "Blå"
+    ]
+   ],
+   "confirmed": true
   },
   {
    "key": "dynavoice-challenger-m65",
@@ -364,7 +390,7 @@
     "hifi",
     "passiv"
    ],
-   "store": "2 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/267-3420607068/Hoegtalare/Dynavoice-Challenger-M-65-EX-V4-Golvhoegtalare-Ek-Par-priser",
    "price": 3990,
    "verdict": "Ett par golvhögtalare för under 4 000 kr. Du behöver en förstärkare till.",
@@ -395,17 +421,31 @@
     "hifi",
     "hemmabio"
    ],
-   "store": "3 butiker",
+   "store": "HomeCineSolutions",
    "url": "https://www.pricerunner.se/pl/267-4718245/Hoegtalare/Klipsch-SPL-120-priser",
    "price": 4377,
-   "verdict": "12-tums aktiv sub till hemmabion.",
+   "verdict": "Aktiv subwoofer till hemmabion. De två andra butikerna tar 5 990 kr.",
    "source": "PriceRunner",
    "source_url": "https://www.pricerunner.se/pl/267-4718245/Hoegtalare/Klipsch-SPL-120-priser",
    "condition": "new",
    "ref_price": 5990,
    "ref_kind": "avg30",
    "stores": 3,
-   "confirmed": false
+   "facts": [
+    [
+     "Frakt",
+     "Fri"
+    ],
+    [
+     "Leverans",
+     "3–9 dagar"
+    ],
+    [
+     "Näst billigast",
+     "Ljudfokus, 5 990 kr"
+    ]
+   ],
+   "confirmed": true
   },
   {
    "key": "samsung-ls51h",
@@ -415,7 +455,7 @@
     "wifi",
     "multirum"
    ],
-   "store": "6 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/267-3470793654/Hoegtalare/Samsung-Music-Studio-LS51H-Wifi-Speaker-White-priser",
    "price": 2990,
    "verdict": "Wifi-högtalare med tydlig sänkning i flera butiker.",
@@ -435,7 +475,7 @@
     "bluetooth",
     "bärbar"
    ],
-   "store": "6 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/267-3317993150/Hoegtalare/Ultimate-Ears-BOOM-4-priser",
    "price": 1380,
    "verdict": "Tålig bärbar högtalare, en fjärdedel under snittet.",
@@ -486,7 +526,7 @@
     "hdmi arc",
     "vinyl"
    ],
-   "store": "5 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/267-3428449368/Hoegtalare/Klipsch-The-Fives-Matte-Walnut-priser",
    "price": 7490,
    "verdict": "Kopplas direkt till både tv och skivspelare. Bra högtalare, måttlig rabatt.",
@@ -592,7 +632,7 @@
     "trådlösa",
     "budget"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/94-3469586645/Hoerlurar/Philips-TAH6000-Traadloesa-ANC-Hoerlurar-Svarta-priser",
    "price": 390,
    "verdict": "Brusreducering för under 400 kr.",
@@ -601,7 +641,7 @@
    "condition": "new",
    "ref_price": 497,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {
@@ -620,36 +660,6 @@
    "source": "Thomann",
    "source_url": "https://www.thomann.se/beyerdynamic_dt770_pro80_ohm.htm",
    "condition": "new",
-   "confirmed": false
-  },
-  {
-   "key": "hp-elitebook8-g2i",
-   "title": "HP EliteBook 8 G2i 14\", Core Ultra 7",
-   "category": "dator",
-   "tags": [
-    "laptop",
-    "bärbar dator"
-   ],
-   "store": "9 butiker",
-   "url": "https://www.pricerunner.se/pl/27-3562414922/Laptops/HP-EliteBook-8-G2i-Notebook-Next-Gen-AI-Laptop-priser",
-   "price": 15999,
-   "verdict": "Kontorsdator i proffsklass. Jämför minne och lagring mellan butikerna, det finns flera utföranden.",
-   "source": "PriceRunner",
-   "source_url": "https://www.pricerunner.se/pl/27-3562414922/Laptops/HP-EliteBook-8-G2i-Notebook-Next-Gen-AI-Laptop-priser",
-   "condition": "new",
-   "ref_price": 25793,
-   "ref_kind": "avg30",
-   "stores": 9,
-   "facts": [
-    [
-     "Processor",
-     "Intel Core Ultra 7 355"
-    ],
-    [
-     "Skärm",
-     "14 tum"
-    ]
-   ],
    "confirmed": false
   },
   {
@@ -704,7 +714,7 @@
     "laptop",
     "mac"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/27-3457446893/Laptops/Apple-13-inch-MacBook-Air-Apple-M5-chip-with-10-core-CPU-and-10-core-GPU-16GB-1TB-SSD-Starlight-priser",
    "price": 16504,
    "verdict": "Priset gäller färgen Starlight.",
@@ -713,7 +723,7 @@
    "condition": "new",
    "ref_price": 18829,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "facts": [
     [
      "Processor",
@@ -797,17 +807,35 @@
     "apple",
     "iphone"
    ],
-   "store": "9 butiker",
+   "store": "Power",
    "url": "https://www.pricerunner.se/pl/1-3406824728/Mobiltelefoner/Apple-iPhone-16e-128GB-Black-priser",
    "price": 6990,
-   "verdict": "Tydligt under snittet i många butiker. iPhone 15 är billigare om du inte behöver den nyare processorn.",
+   "verdict": "Bara Power har det här priset. Nästa butik tar 7 890 kr, så den verkliga vinsten är ungefär 900 kr.",
    "source": "PriceRunner",
    "source_url": "https://www.pricerunner.se/pl/1-3406824728/Mobiltelefoner/Apple-iPhone-16e-128GB-Black-priser",
    "condition": "new",
    "ref_price": 9467,
    "ref_kind": "avg30",
-   "stores": 9,
-   "confirmed": false
+   "stores": 27,
+   "facts": [
+    [
+     "Frakt",
+     "29 kr"
+    ],
+    [
+     "Leverans",
+     "1–2 dagar"
+    ],
+    [
+     "Näst billigast",
+     "Inet, 7 890 kr med fri frakt"
+    ],
+    [
+     "Begagnad från",
+     "4 913 kr"
+    ]
+   ],
+   "confirmed": true
   },
   {
    "key": "galaxy-s25-ultra",
@@ -817,7 +845,7 @@
     "android",
     "samsung"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/1-3404545856/Mobiltelefoner/Samsung-Galaxy-S25-Ultra-256GB-Titanium-Black-priser",
    "price": 9776,
    "verdict": "Förra årets toppmodell, 3 000 kr billigare än S26 Ultra.",
@@ -826,7 +854,7 @@
    "condition": "new",
    "ref_price": 11984,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {
@@ -838,7 +866,7 @@
     "samsung",
     "vikbar"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/1-3416697268/Mobiltelefoner/Samsung-Galaxy-Z-Flip7-FE-128GB-Smartphone-priser",
    "price": 6386,
    "verdict": "Vikbar telefon för priset av en vanlig mellanklassare.",
@@ -847,7 +875,7 @@
    "condition": "new",
    "ref_price": 8417,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {
@@ -859,7 +887,7 @@
     "ps5",
     "kontroll"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/165-3200095859/Spelkontroller/Sony-PS5-DualSense-Wireless-Controller-White-Black-priser",
    "price": 599,
    "verdict": "Gäller den svartvita V2-kontrollen.",
@@ -868,7 +896,7 @@
    "condition": "new",
    "ref_price": 779,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {
@@ -890,10 +918,28 @@
    "condition": "new",
    "ref_price": 643,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": 13,
    "low_price": 499,
    "low_note": "Black Friday 2026",
-   "confirmed": false
+   "facts": [
+    [
+     "Frakt",
+     "49 kr hos Elgiganten"
+    ],
+    [
+     "Samma pris hos",
+     "Proshop, NetOnNet, Komplett"
+    ],
+    [
+     "Billigast med frakt",
+     "Inet, 499 kr med fri frakt"
+    ],
+    [
+     "Begagnat från",
+     "335 kr"
+    ]
+   ],
+   "confirmed": true
   },
   {
    "key": "revstar-rss20-sonic",
@@ -1002,7 +1048,7 @@
     "elgitarr",
     "gitarr"
    ],
-   "store": "3 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/318-3452390519/Musikinstrument/Epiphone-SG-Standard-Cherry-priser",
    "price": 5799,
    "verdict": "Liten sänkning. Tre butiker att välja på.",
@@ -1022,7 +1068,7 @@
     "elgitarr",
     "gitarr"
    ],
-   "store": "2 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/318-4968188/Musikinstrument/Gibson-SG-Standard-61-priser",
    "price": 17999,
    "verdict": "Priset gäller den gröna.",
@@ -1147,7 +1193,7 @@
     "högtalare",
     "aktiv"
    ],
-   "store": "3 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/267-3448595056/Hoegtalare/Focal-Alpha-Evo-50-priser",
    "price": 2290,
    "verdict": "Priset gäller en högtalare, så räkna med två.",
@@ -1286,7 +1332,7 @@
     "dubbelsäng",
     "180 cm"
    ],
-   "store": "1 butik",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/457-3753372231/Saengar-Madrasser/Hilding-Family-Komfort-Kontinentalsaeng-180-x-200-cm-priser",
    "price": 15125,
    "verdict": "58 % låter mycket, men bara en butik har den och förepriset är butikens eget. Jämför med Särö hos Mio.",
@@ -1296,47 +1342,6 @@
    "ref_price": 35990,
    "ref_kind": "store_before",
    "stores": 1,
-   "confirmed": false
-  },
-  {
-   "key": "jysk-nevla-160",
-   "title": "JYSK NEVLA + EKSO kontinentalsäng 160×200",
-   "category": "sang",
-   "tags": [
-    "kontinentalsäng",
-    "dubbelsäng",
-    "160 cm"
-   ],
-   "store": "JYSK",
-   "url": "https://jysk.se/sovrum/sangar",
-   "price": 8000,
-   "verdict": "Halva priset mot JYSK:s eget 30-dagarslägsta. Länken går till sängsidan, sök på NEVLA.",
-   "source": "JYSK",
-   "source_url": "https://jysk.se/sovrum/sangar",
-   "condition": "new",
-   "ref_price": 15999,
-   "ref_kind": "prev_low",
-   "stores": 1,
-   "confirmed": false
-  },
-  {
-   "key": "mykonos-dagbadd",
-   "title": "House Nordic Mykonos dagbädd",
-   "category": "mobler",
-   "tags": [
-    "dagbädd",
-    "soffa"
-   ],
-   "store": "6 butiker",
-   "url": "https://www.pricerunner.se/pl/343-3208274388/Moebler/House-Nordic-Dagbaedd-Mykonos-priser",
-   "price": 6137,
-   "verdict": "Sänkningen syns i flera butiker, vilket är ovanligt för möbler.",
-   "source": "PriceRunner",
-   "source_url": "https://www.pricerunner.se/pl/343-3208274388/Moebler/House-Nordic-Dagbaedd-Mykonos-priser",
-   "condition": "new",
-   "ref_price": 9397,
-   "ref_kind": "avg30",
-   "stores": 6,
    "confirmed": false
   },
   {
@@ -1391,7 +1396,7 @@
     "soffa",
     "4-sits"
    ],
-   "store": "9 butiker",
+   "store": "PriceRunner",
    "url": "https://www.pricerunner.se/pl/343-3202200748/Moebler/Venture-Design-Zoom-Soffa-262cm-4-sits-priser",
    "price": 5775,
    "verdict": "Billig stor soffa som många butiker säljer, så priset är lätt att jämföra.",
@@ -1400,7 +1405,7 @@
    "condition": "new",
    "ref_price": 6999,
    "ref_kind": "avg30",
-   "stores": 9,
+   "stores": "9+",
    "confirmed": false
   },
   {

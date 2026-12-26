@@ -42,16 +42,18 @@ Vägrar en sida svara går du vidare till nästa källa. Försök inte ta dig ru
 Att siffrorna stämmer är viktigare än att listan är lång.
 
 - **Läs av priset, gissa aldrig.** Hittar du inte ett fält på sidan utelämnar du det.
-- **Öppna produktsidan** för allt som kan bli toppfynd och för allt som hör till en bevakning. Sätt då `confirmed: true`.
+- **Öppna produktsidan** för allt som kan bli toppfynd och för allt som hör till en bevakning. Sätt då `confirmed: true`. Utan det stannar poängen på 64 och fyndet kan inte bli toppfynd.
 - **Misstänk för bra priser.** Mer än 60 % rabatt, eller ett pris som bara en av många butiker har: öppna sidan och jämför. Går det inte att bekräfta ska `warn` fyllas i eller fyndet hoppas över. (En iPhone för 349 kr är en månadskostnad eller ett fel, inte ett fynd.)
-- **Rätt vara:** samma storlek, minne, färg och skick som jämförelsepriset.
+- **Rätt vara:** läs butikens egen produktrubrik på sidan, inte bara PriceRunners. Den billigaste raden är ibland en annan modell, storlek, minnesmängd eller ett annat skick än resten. Stämmer det inte: hoppa över fyndet eller använd nästa butiks pris.
+- **Bara en butik med lågt pris:** skriv det i `verdict` och ange näst billigast i `facts`. Är skillnaden större än 40 % ska `warn` fyllas i.
+- **`low_price`** är ett *tidigare* lägstapris från en källa. Lägg aldrig in dagens eget pris där.
 - Skriv inte procent i texterna. Appen räknar den själv från `price` och `ref_price`.
 
 `ref_kind` avgör hur mycket rabatten är värd:
 
 | Värde | När |
 | --- | --- |
-| `avg30` | Snittpris senaste månaden över butiker, till exempel PriceRunners jämförelsepris när minst två butiker säljer varan |
+| `avg30` | PriceRunners jämförpris (30 dagar), när minst två butiker säljer varan |
 | `prev_low` | Butiken anger uttryckligen "lägsta pris 30 dagar" eller "tidigare lägsta pris" |
 | `store_before` | Butikens eget förepris, eller bara en butik säljer varan |
 
@@ -77,7 +79,7 @@ select fynd.ingest($fynd$ { ...JSON... } $fynd$::jsonb);
     "price": 14490,
     "ref_price": 24990,
     "ref_kind": "avg30",
-    "low_price": 14490, "low_note": "Black Week 2026",
+    "low_price": 13990, "low_note": "Black Week 2026",
     "stores": 11,
     "confirmed": true,
     "warn": null,
@@ -96,9 +98,11 @@ select fynd.ingest($fynd$ { ...JSON... } $fynd$::jsonb);
 
 - `key`: samma vara ska alltid ha samma nyckel, även när en annan butik är billigast. Återanvänd nycklarna från `recheck`, annars tappas prishistoriken.
 - `category`: `tv`, `hogtalare`, `horlurar`, `dator`, `skarm`, `mobil`, `spel`, `gitarr`, `keys`, `trum`, `studio`, `sang`, `mobler`, `hem`, `foto`, `ovrigt`.
-- `store`: butiken som är billigast. Vet du inte vilken, skriv till exempel "9 butiker".
+- `store`: butiken som är billigast. Vet du inte vilken, skriv "PriceRunner".
+- `stores`: antal butiker som säljer varan. Står det "9+" på sidan skriver du `"9+"`, inte 9.
 - `url`: direkt till varan. `condition`: `new`, `bstock` (fyndvara) eller `used`.
-- `watch_ids` krävs för bevakningar med `note`. Övriga matchar appen själv.
+- `watch_ids` krävs för bevakningar med `note`. Övriga matchar appen själv. `recheck` visar vilka fyndet hör till i dag. Utelämna fältet för att behålla dem, skicka `[]` för att ta bort dem.
+- `url` ska gå till varan, inte till en kategorisida.
 - `facts`: sådant man vill veta före köp. Frakt, pris med frakt, leveranstid, vilka fler butiker som har samma pris, viktiga specifikationer, vad som ingår.
 - Alla bevakningar ska få ett svar i `watch_answers`, även när du inte hittar något.
 - Skriv vardaglig svenska utan utropstecken och säljspråk.

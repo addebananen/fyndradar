@@ -19,7 +19,7 @@ Adrians personliga deal-radar. Claude letar priser två gånger om dagen, sätte
 | Lägsta kända pris | 20, eller 12 inom 3 % från det |
 | Minst tre butiker att jämföra | 10 |
 
-Butikens uppgivna 30-dagarslägsta räknas till 80 % och butikens eget förepris till 60 %. Osäkra priser stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/003_facts.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
+Butikens uppgivna 30-dagarslägsta räknas till 80 % och butikens eget förepris till 60 %. Osäkra priser, och priser som inte är kontrollerade på produktsidan, stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/003_facts.sql` och `004_accuracy.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
 
 ## Utveckla
 

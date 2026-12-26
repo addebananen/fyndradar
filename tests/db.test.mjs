@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
-const sql = (await Promise.all(['001_core', '003_facts'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
+const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
 const fresh = async () => { const db = new PGlite(); await db.exec(sql); return db; };
 const ingest = async (db, p) => (await db.query('select fynd.ingest($1::jsonb) r', [JSON.stringify(p)])).rows[0].r;
 const rows = async (db, q, a) => (await db.query(q, a)).rows;
-const deal = o => ({key: 'lg-c6-65', title: 'LG C6 65"', category: 'tv', tags: ['oled'], store: 'Webhallen', url: 'https://x.se/a', price: 18490, ref_price: 24990, ref_kind: 'avg30', stores: 8, ...o});
+const deal = o => ({key: 'lg-c6-65', title: 'LG C6 65"', category: 'tv', tags: ['oled'], store: 'Webhallen', url: 'https://x.se/a', price: 18490, ref_price: 24990, ref_kind: 'avg30', stores: 8, confirmed: true, ...o});
 
 test('betyg: butikens före-pris väger mindre än snittpris', async () => {
   const db = await fresh();
@@ -22,7 +22,7 @@ test('nyckelord: fras kräver alla ord, komma betyder eller', async () => {
   assert.equal(await h('Sony A95', ['lg c6', 'sony']), true);
   assert.equal(await h('Harley Benton elgitarr', ['gitarr']), true);
   assert.equal(await h('Outlet kabel', ['tv']), false);
-  assert.equal(await h('A+B (x)', ['a+b']), true);
+  assert.equal(await h('A+B (x)', ['a+b']), true); assert.equal(await h('LG OLED C6 55" (2026)', ['55"']), true); assert.equal(await h('Sony WH-1000XM5', ['sony xm5']), true);
 });
 test('bevakning ger en notis, inte samma igen, men en till när priset sjunker', async () => {
   const db = await fresh();
@@ -32,7 +32,7 @@ test('bevakning ger en notis, inte samma igen, men en till när priset sjunker',
   r = await ingest(db, {deals: [deal()]}); assert.equal(r.notices, 0);
   r = await ingest(db, {deals: [deal({price: 17000})]}); assert.deepEqual([r.cheaper, r.notices], [1, 1]);
   const [d] = await rows(db, 'select price,prev_price,level from fynd.deals'); assert.deepEqual(d, {price: 17000, prev_price: 18490, level: 'good'});
-  const n = await rows(db, 'select body from fynd.notices order by id'); assert.match(n[0].body, /26 % billigare än snittet senaste månaden\. Webhallen\. Bevakning: Ny TV\./);
+  const n = await rows(db, 'select body from fynd.notices order by id'); assert.match(n[0].body, /^26,0\u00a0% under jämförpriset, 57 poäng\. Webhallen\. Bevakning: Ny TV\.$/);
 });
 test('för dyrt, fel kategori, pausad och utgången bevakning ger inget', async () => {
   const db = await fresh();
@@ -59,12 +59,30 @@ test('sparat fynd som blir billigare, sammanfattning av toppfynd och trasig rad'
   assert.equal(r.notices, 1);
   assert.equal((await rows(db, `select gone from fynd.deals where key='lg-c6-65'`))[0].gone, true);
 });
-test('lägsta pris tas från egen historik', async () => {
-  const db = await fresh();
-  await ingest(db, {deals: [deal({price: 15000})]});
-  await db.exec(`update fynd.prices set day = day - 10`);
+test('oförändrat pris får samma poäng nästa dag, och ingen ny notis', async () => {
+  const db = await fresh(); await db.exec(`insert into fynd.watches(title,category) values('TV','tv')`);
+  await ingest(db, {deals: [deal()]}); const [a] = await rows(db, 'select score from fynd.deals');
+  await db.exec(`update fynd.prices set day = day - 1`);
+  assert.equal((await ingest(db, {deals: [deal()]})).notices, 0);
+  const [b] = await rows(db, 'select score, low_price from fynd.deals'); assert.deepEqual(b, {score: a.score, low_price: null});
+});
+test('egen historik ger lägstapris först efter två veckor och en prisändring', async () => {
+  const db = await fresh(); await ingest(db, {deals: [deal({price: 15000})]});
+  const [d] = await rows(db, 'select id from fynd.deals');
+  await db.query(`update fynd.prices set day = day - 20`); await db.query(`insert into fynd.prices values ($1, current_date - 3, 18000, 'x')`, [d.id]);
   await ingest(db, {deals: [deal({price: 18000, low_price: 17000})]});
   assert.equal((await rows(db, 'select low_price from fynd.deals'))[0].low_price, 15000);
+});
+test('okontrollerat pris blir aldrig toppfynd, och 9+ sparas som minst nio', async () => {
+  const db = await fresh(); await ingest(db, {deals: [deal({price: 9990, confirmed: false, stores: '9+'})]});
+  assert.deepEqual((await rows(db, 'select score, stores, stores_plus from fynd.deals'))[0], {score: 64, stores: 9, stores_plus: true});
+});
+test('önskan i fritext behåller sin träff när watch_ids saknas, men släpper den när Claude tar bort den', async () => {
+  const db = await fresh(); const [w] = await rows(db, `insert into fynd.watches(title,category,note) values('TV','tv','oled') returning id`);
+  assert.equal((await ingest(db, {deals: [deal({watch_ids: [w.id]})]})).notices, 1);
+  assert.equal((await ingest(db, {deals: [deal()]})).notices, 0); assert.equal((await ingest(db, {deals: [deal({watch_ids: [w.id]})]})).notices, 0);
+  assert.deepEqual((await rows(db, 'select fynd.brief() b'))[0].b.recheck[0].watch_ids, [w.id]);
+  await ingest(db, {deals: [deal({watch_ids: []})]}); assert.equal((await rows(db, 'select * from fynd.matches')).length, 0);
 });
 test('rematch visar passande fynd direkt utan notis', async () => {
   const db = await fresh(); await ingest(db, {deals: [deal()]});

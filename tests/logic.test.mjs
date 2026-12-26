@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../app/logic.js';
 test('snabbtext tolkas', () => {
-  const q = s => { const {title, ...r} = L.parseQuick(s); return r; };
-  assert.deepEqual(q('jag vill ha en TV just nu'), {category: 'tv', keywords: [], max_price: null});
-  assert.deepEqual(q('LG OLED 55 under 12 000 kr'), {category: 'tv', keywords: ['lg oled 55'], max_price: 12000});
-  assert.deepEqual(q('elgitarr max 6k'), {category: 'gitarr', keywords: [], max_price: 6000});
-  assert.deepEqual(q('kontinentalsäng under 10000'), {category: 'sang', keywords: [], max_price: 10000});
-  assert.equal(L.parseQuick('nintendo switch 2').title, 'Nintendo switch 2');
-  assert.equal(L.parseQuick('Sony WH-1000XM6').category, null);
+  const q = s => Object.values(L.parseQuick(s));
+  assert.deepEqual(q('jag vill ha en TV just nu'), ['TV', 'tv', [], null]);
+  assert.deepEqual(q('TV 55 tum under 12 000'), ['TV 55 tum', 'tv', ['55'], 12000]);
+  assert.deepEqual(q('TV till vardagsrummet'), ['TV till vardagsrummet', 'tv', [], null]);
+  assert.deepEqual(q('LG OLED 55 under 12 000 kr'), ['LG OLED 55', 'tv', ['lg oled 55'], 12000]);
+  assert.deepEqual(q('elgitarr max 6k'), ['Elgitarr', 'gitarr', [], 6000]);
+  assert.deepEqual(q('kontinentalsäng under 10000'), ['Kontinentalsäng', 'sang', [], 10000]);
+  for (const [s, c] of [['datorskärm', 'skarm'], ['gitarrförstärkare', 'gitarr'], ['studiomonitor', 'studio'], ['robotdammsugare', 'hem'], ['Fender Stratocaster', 'gitarr'], ['bäddmadrass', 'sang']]) assert.equal(L.parseQuick(s).category, c, s);
+  assert.deepEqual(q('Tamron 70-200'), ['Tamron 70-200', null, ['tamron 70-200'], null]);
 });
 test('poängdelarna summerar till databasens betyg', () => {
   const s = d => L.scoreParts(d).reduce((a, p) => a + p[2], 0);
@@ -19,6 +21,8 @@ test('matchning, tider och format', () => {
   const d = {title: 'LG OLED C6 55" (2026)', tags: ['55 tum'], category: 'tv', price: 14490};
   assert.ok(L.fits({keywords: ['lg oled 55'], max_price: 15000}, d)); assert.ok(!L.fits({keywords: ['lg oled 77']}, d));
   assert.ok(L.hasWords('Harley Benton elgitarr', ['gitarr'])); assert.ok(!L.hasWords('Outlet kabel', ['tv']));
+  for (const q of ['55"', 'c-6', '(', 'a+b', '[x', '\\\\']) assert.doesNotThrow(() => L.hasWords('LG C6 55"', [q]));
+  assert.ok(L.hasWords('LG OLED C6 55" (2026)', ['55"'])); assert.ok(L.hasWords('Sony WH-1000XM5', ['sony xm5']));
   assert.equal(L.kr(14490), '14\u00a0490\u00a0kr'); assert.equal(L.esc('<b a="1">'), '&lt;b a=&quot;1&quot;&gt;');
   const now = new Date(2026, 11, 26, 14, 0);
   assert.equal(L.clock(L.nextScan(['07:43', '17:43'], now)), '17:43');
@@ -27,6 +31,6 @@ test('matchning, tider och format', () => {
 
 test('exakt procent och säkerhet', () => {
   assert.equal(L.pct({price: 14490, ref_price: 24990}), '42,0\u00a0%'); assert.equal(L.pct({price: 1487, ref_price: 1942}), '23,4\u00a0%');
-  assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'high'); assert.equal(L.trust({ref_kind: 'store_before', ref_price: 2})[0], 'low');
+  assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9, confirmed: true})[0], 'high'); assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'mid'); assert.equal(L.trust({ref_kind: 'store_before', ref_price: 2})[0], 'low');
   assert.equal(L.trust({warn: 'x', ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'low');
 });

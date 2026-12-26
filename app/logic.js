@@ -1,7 +1,7 @@
 // Ren logik utan DOM, så att den går att testa.
 export const CATS = [
   ['tv', 'TV', 'tv', ['tv', 'teve', 'oled', 'qled', 'miniled', 'projektor']],
-  ['hogtalare', 'Högtalare', 'speaker', ['högtalare', 'soundbar', 'subwoofer', 'förstärkare', 'skivspelare', 'hifi', 'sonos', 'klipsch']],
+  ['hogtalare', 'Högtalare', 'speaker', ['högtalare', 'soundbar', 'subwoofer', 'förstärkare', 'skivspelare', 'hifi', 'sonos', 'klipsch', 'bluetooth-högtalare']],
   ['horlurar', 'Hörlurar', 'headphones', ['hörlurar', 'headset', 'airpods', 'earbuds', 'lurar']],
   ['dator', 'Datorer', 'cpu', ['dator', 'laptop', 'macbook', 'grafikkort', 'processor', 'ssd', 'rtx', 'ryzen']],
   ['skarm', 'Skärmar', 'monitor', ['skärm', 'monitor', 'ultrawide', 'datorskärm']],
@@ -12,7 +12,7 @@ export const CATS = [
   ['trum', 'Trummor', 'drum', ['trummor', 'trumset', 'cajon', 'cymbal', 'virvel']],
   ['studio', 'Studio', 'mic-vocal', ['mikrofon', 'ljudkort', 'studiomonitor', 'studio', 'mixer', 'mixerbord']],
   ['sang', 'Sängar', 'bed-double', ['säng', 'kontinentalsäng', 'ramsäng', 'madrass', 'bäddmadrass']],
-  ['mobler', 'Möbler', 'sofa', ['möbel', 'möbler', 'soffa', 'fåtölj', 'stol', 'bord', 'skrivbord', 'hylla', 'tv-bänk', 'matbord']],
+  ['mobler', 'Möbler', 'sofa', ['möbel', 'möbler', 'soffa', 'fåtölj', 'stol', 'bord', 'skrivbord', 'bokhylla', 'hylla', 'tv-bänk', 'matbord']],
   ['hem', 'Hem och kök', 'house', ['dammsugare', 'robotdammsugare', 'kaffe', 'espresso', 'kaffemaskin', 'airfryer', 'lampa', 'hue', 'tvättmaskin', 'kylskåp']],
   ['foto', 'Kamera', 'camera', ['kamera', 'objektiv', 'drönare', 'gopro']],
   ['ovrigt', 'Övrigt', 'package', []],
@@ -26,51 +26,58 @@ export const off = d => (d.ref_price > d.price ? Math.round(100 * (1 - d.price /
 export const pct = d => (d.ref_price > d.price ? (100 * (1 - d.price / d.ref_price)).toFixed(1).replace('.', ',') : '0') + '\u00a0%';
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const LEVEL = {super: 'Toppfynd', good: 'Bra pris', ok: 'Okej pris'};
-export const REF = {avg30: 'snittet senaste månaden', prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'};
-export const REF_SHORT = {avg30: 'Snittpris', prev_low: 'Lägsta 30 dagar', store_before: 'Butikens förepris'};
+export const refName = d => ({avg30: `${/pricerunner/i.test(d.source || '') ? 'PriceRunners' : 'källans'} jämförpris`, prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'}[d.ref_kind]);
+export const REF_SHORT = {avg30: 'Jämförpris', prev_low: 'Lägst 30 dagar', store_before: 'Förepris'};
+export const shops = d => d.stores + (d.stores_plus ? '+' : '') + (d.stores === 1 ? ' butik' : ' butiker');
+export const CAP = 64;
 
 // Samma regler som fynd.score i databasen, uppdelat så att appen kan visa varför: [rubrik, förklaring, poäng, max].
 export function scoreParts(d) {
   const w = {store_before: .6, prev_low: .8}[d.ref_kind] ?? 1, share = d.ref_price ? Math.max(0, 1 - d.price / d.ref_price) : 0;
   const low = d.low_price, atLow = low && d.price <= low, near = low && d.price <= low * 1.03;
   return [
-    ['Rabatt', d.ref_price ? `${pct(d)} under ${REF[d.ref_kind]}${w < 1 ? `. Räknas till ${w * 100} %, eftersom butiken själv anger jämförelsen` : ''}` : 'Inget jämförelsepris hittades', Math.round(70 * Math.min(1, share / .5) ** .6 * w), 70],
-    ['Lägsta pris', atLow ? 'Så här billig har den inte varit tidigare, av det vi har sett' : near ? `${kr(d.price - low)} från det lägsta vi har sett` : low ? `Har kostat ${kr(low)}` : 'Inget tidigare lägstapris är känt', atLow ? 20 : near ? 12 : 0, 20],
-    ['Jämförbarhet', d.stores >= 3 ? `${d.stores} butiker att jämföra mellan` : 'Färre än tre butiker att jämföra mellan', d.stores >= 3 ? 10 : 0, 10],
+    ['Rabatt', d.ref_price ? `${pct(d)} under ${refName(d)}${w < 1 ? `. Räknas till ${w * 100} %, eftersom butiken själv anger jämförelsen` : ''}` : 'Inget jämförelsepris hittades', Math.round(70 * Math.min(1, share / .5) ** .6 * w), 70],
+    ['Lägsta pris', !low ? 'Inget tidigare lägstapris är känt' : d.price < low ? `Lägre än det tidigare lägsta, ${kr(low)}` : atLow ? 'Samma som det lägsta vi känner till' : near ? `${kr(d.price - low)} från det lägsta vi känner till, ${kr(low)}` : `Har kostat ${kr(low)}`, atLow ? 20 : near ? 12 : 0, 20],
+    ['Jämförbarhet', d.stores >= 3 ? `${shops(d)} säljer varan` : 'Färre än tre butiker säljer varan, eller okänt antal', d.stores >= 3 ? 10 : 0, 10],
   ];
 }
 // Hur mycket man kan lita på procentsatsen.
 export function trust(d) {
   if (d.warn) return ['low', 'Osäkert pris', d.warn];
   if (!d.ref_price) return ['low', 'Går inte att bedöma', 'Det finns inget jämförelsepris, så vi vet inte hur bra priset är.'];
-  if (d.ref_kind === 'avg30' && d.stores >= 3) return ['high', 'Säker jämförelse', `Räknas mot snittpriset i ${d.stores} butiker den senaste månaden${d.confirmed ? ', och priset är kontrollerat på produktsidan' : ''}.`];
   if (d.ref_kind === 'store_before') return ['low', 'Butikens egen siffra', 'Förepriset kommer från butiken och har inte gått att kontrollera mot andra.'];
-  return ['mid', 'Rimlig jämförelse', d.ref_kind === 'prev_low' ? 'Butiken måste enligt lag visa sitt lägsta pris från de senaste 30 dagarna, men andra butiker är inte jämförda.' : 'Snittet bygger på färre än tre butiker.'];
+  if (!d.confirmed) return ['mid', 'Från en prislista', 'Claude har läst priset i en lista men inte öppnat produktsidan. Därför kan poängen inte bli högre än 64.'];
+  if (d.ref_kind === 'avg30' && d.stores >= 3) return ['high', 'Kontrollerat pris', `Claude har öppnat produktsidan och sett priset. ${shops(d)} säljer varan. Jämförpriset är PriceRunners eget och ska spegla de senaste 30 dagarna.`];
+  return ['mid', 'Rimlig jämförelse', d.ref_kind === 'prev_low' ? 'Butiken måste enligt lag visa sitt lägsta pris från de senaste 30 dagarna, men andra butiker är inte jämförda.' : 'Priset är kontrollerat, men för få butiker säljer varan för en säker jämförelse.'];
 }
 
+// Samma regler som fynd.has_words: siffror och längre ord får stå mitt i ett ord, korta måste börja ett ord.
 export function hasWords(hay, phrases) {
   hay = hay.toLowerCase();
-  const word = w => (w.length >= 4 ? hay.includes(w) : new RegExp('(^|[^\\p{L}\\p{N}_])' + w.replace(/[^\p{L}\p{N}]/gu, '\\$&'), 'u').test(hay));
-  return !phrases.length || phrases.some(p => p.trim() && p.toLowerCase().trim().split(/\s+/).every(word));
+  const word = w => (w.length >= 4 || /\d/.test(w) ? hay.includes(w) : new RegExp('(^|[^\\p{L}\\p{N}_])' + w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'u').test(hay));
+  const words = p => p.toLowerCase().trim().split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+  return !phrases.length || phrases.some(p => { const ws = words(p); return ws.length > 0 && ws.every(word); });
 }
 export const fits = (w, d) => (!w.max_price || d.price <= w.max_price) && (!w.category || w.category === d.category)
   && hasWords(d.title + ' ' + (d.tags || []).join(' '), w.keywords || []);
 
-const FILL = /^(jag|vill|ha|en|ett|den|det|just|nu|ny|nytt|nya|bra|billig|billigt|billiga|köpa|letar|efter|söker|typ|mig|till|för|på|av|med|och|som|kr|kronor|spänn|sek)$/;
-// "LG OLED 55 under 12 000" blir kategori, sökord och maxpris.
+const LEAD = /^((hej|jag|vill|ha|skulle|behöver|köpa|letar|efter|söker|hitta|bevaka|en|ett|någon|något|ny|nytt|nya|bra|billig|billigt|billiga)\s+)+/i, TAIL = /\s+(just nu|nu|tack|snart)$/i;
+const BRAND = 'lg sony samsung philips tcl hisense panasonic xiaomi apple iphone ipad macbook airpods google pixel oneplus jbl bose sonos klipsch marshall denon yamaha kef jamo dynavoice triangle svs sennheiser beyerdynamic akg focal genelec krk adam rode shure focusrite audient fender squier gibson epiphone ibanez prs gretsch hagström taylor martin cort schecter esp eastman boss roland korg moog arturia novation behringer nord akai casio pearl tama ludwig zildjian sabian paiste alesis asus acer msi lenovo hp dell alienware corsair logitech razer steelseries nintendo playstation xbox switch garmin fitbit oled qled miniled stratocaster telecaster precision jazzmaster särö hilding jensen hästens tempur ikea mio roborock dreame dyson ninja'.split(' ');
+// "LG OLED 55 under 12 000" blir kategori, sökord och maxpris. Bara märken, modeller och siffror blir krav; resten står kvar i titeln.
 export function parseQuick(input) {
   let s = ' ' + input.trim() + ' ', max = null;
-  s = s.replace(/\s(?:under|max|högst|<|upp till|för|billigare än)\s*(\d[\d\s.]*)\s*(k|tusen|tkr)?(?:\s*(?:kr|kronor|spänn|:-|sek))?(?=\s)/i, (_, n, k) => {
+  s = s.replace(/\s(?:för\s+)?(?:under|max|högst|<|upp till|billigare än|för)\s*(\d[\d\s.]*)\s*(k|tusen|tkr)?(?:\s*(?:kr|kronor|spänn|:-|sek))?(?=\s)/i, (_, n, k) => {
     max = Number(n.replace(/[\s.]/g, '')) * (k ? 1000 : 1) || null; return ' ';
   });
-  const words = s.trim().split(/\s+/).filter(Boolean), low = words.map(w => w.toLowerCase());
-  const hit = (c, w) => c[3].some(k => w === k || (k.length >= 4 && w.includes(k)) || (w.length >= 4 && k.startsWith(w)));
-  let category = null;
-  for (const c of CATS) if (low.some(w => hit(c, w))) { category = c[0]; break; }
-  const generic = w => FILL.test(w) || (category && (cat(category)[3].slice(0, 2).includes(w) || cat(category)[1].toLowerCase() === w));
-  const rest = words.filter((_, i) => !generic(low[i]));
-  const title = (rest.length ? rest : words.filter((_, i) => !FILL.test(low[i]))).join(' ') || input.trim();
-  return {title: title.charAt(0).toUpperCase() + title.slice(1), category, keywords: rest.length ? [rest.join(' ').toLowerCase()] : [], max_price: max};
+  const title = s.trim().replace(/\s+/g, ' ').replace(LEAD, '').replace(TAIL, '').trim() || input.trim();
+  const words = title.split(' '), low = words.map(w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+  let category = null, best = 0; // längsta träffen vinner, så "datorskärm" är en skärm och inte en dator
+  for (const w of low) for (const c of CATS) for (const k of c[3]) {
+    const n = w === k ? k.length + 20 : k.length >= 4 && w.includes(k) ? k.length : 0;
+    if (n > best) { best = n; category = c[0]; }
+  }
+  const must = low.filter((w, i) => BRAND.includes(w) || /\d/.test(w) || (!category && w.length > 1 && !/^(till|med|och|för|som|av|på|i|en|ett)$/.test(w)));
+  return {title: cap(title), category, keywords: must.length ? [must.join(' ')] : [], max_price: max};
 }
 
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
