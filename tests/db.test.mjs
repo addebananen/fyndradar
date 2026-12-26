@@ -161,7 +161,7 @@ test('prishistorik: rek. pris och förepris ger aldrig bra pris, bevisad sänkni
   const add = async (k, o) => { await page(db, {url: 'https://x.se/' + k, price: 1000, ...o}); const r = await raw(db, {deals: [deal({key: k, price: 1000, ref_kind: 'store_before'})]}); assert.deepEqual(r.errors, []); return one(k); };
   assert.deepEqual([(await add('rek', {before: 3000, basis: 'rrp'})).ref_kind, (await one('rek')).level], ['rrp', 'ok']);
   assert.deepEqual([(await add('fore', {before: 3000})).ref_kind, (await one('fore')).level], ['store_before', 'ok']);
-  assert.deepEqual([(await add('lag', {before: 3000, low30: 2000})).ref_kind, (await one('lag')).level], ['prev_low', 'good']);
+  assert.deepEqual([(await add('lag', {before: 3000, low30: 2000})).ref_kind, (await one('lag')).level], ['prev_low', 'super']);
   // En månads egna mätningar avgör: dyrare förut är en riktig sänkning, samma pris är ingen rea.
   await db.exec(`insert into fynd.history select u, current_date - g, p from (values ('https://x.se/rek', 1500), ('https://x.se/fore', 1000)) v(u, p), generate_series(1, 35) g`);
   await page(db, {url: 'https://x.se/rek', price: 1000, before: 3000, basis: 'rrp'}); await page(db, {url: 'https://x.se/fore', price: 1000, before: 3000});
