@@ -105,22 +105,16 @@ async function handle(req: Request, b: Record<string, unknown>) {
   const h = await hash(token);
   let [dev] = await sql`update fynd.devices set last_seen = now() where token_hash = ${h} returning id, status, code`;
   if (!dev) {
-    if (b.action !== 'state') throw new Bad('Enheten är inte kopplad.', 401);
+    // Ingen enhet kommer in av sig själv, och ingen rad skapas förrän någon trycker på knappen: adressen är publik och besöks av robotar.
+    if (b.action !== 'pair') return {unknown: true};
     const [{n}] = await sql`select count(*)::int n from fynd.devices where created_at > now() - interval '1 hour'`;
     if (n >= 20) throw new Bad('För många nya enheter just nu. Försök igen om en timme.', 429);
-    // Den första enheten som öppnar appen blir ägare, men bara under den tid som claim_until anger.
-    dev = await sql.begin(async tx => {
-      await tx`select pg_advisory_xact_lock(777002)`;
-      const [c] = await tx`select not exists (select 1 from fynd.devices where status = 'active')
-        and coalesce((select (value#>>'{}')::timestamptz > now() from fynd.config where key = 'claim_until'), false) open`;
-      const [d] = await tx`insert into fynd.devices (token_hash, name, code, status) values (${h}, ${text(b.name, 40) || 'Enhet'}, ${code()}, ${c.open ? 'active' : 'pending'}) returning id, status, code`;
-      return d;
-    });
+    [dev] = await sql`insert into fynd.devices (token_hash, name, code) values (${h}, ${text(b.name, 40) || 'Enhet'}, ${code()}) returning id, status, code`;
   }
   if (dev.status !== 'active') return {pending: true, code: dev.code};
 
   switch (b.action) {
-    case 'state': break;
+    case 'state': case 'pair': break;
     case 'watch.save': { const saved = await watchSave(b); return {...await state(dev.id), saved}; }
     case 'watch.delete': await sql`delete from fynd.watches where id = ${id(b.id)}`; break;
     case 'deal.save': await sql`update fynd.deals set saved = ${b.on === true} where id = ${id(b.id)}`; break;

@@ -35,7 +35,7 @@ Allt som hamnar i `main` publiceras automatiskt.
 
 - Databasen delas med Beyond Self (`winter-arc`), men allt här ligger i ett eget schema. `supabase/999_remove.sql` tar bort det utan att röra den andra appen.
 - Hemligheter (privat push-nyckel och cron-nyckel) ligger bara i Supabase Vault.
-- Nya enheter kopplas med en kod som godkänns på en redan kopplad enhet.
+- Nya enheter kopplas med en kod som godkänns på en redan kopplad enhet. Den allra första godkänner Claude (`supabase/006_approve.sql`).
 - Prisjakt har ett officiellt API för partners. Får du en nyckel därifrån kan det kopplas in som källa.
 
 Typsnitt: Kanit och Outfit (SIL Open Font License). Ikoner: Lucide (ISC). Färger och känsla från Neon Tokyo.

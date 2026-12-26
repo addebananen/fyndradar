@@ -21,7 +21,7 @@ async function api(action, body = {}) {
   offline = false;
   const j = await r.json().catch(() => ({error: 'Servern svarade inte som den skulle. Försök igen om en stund.'}));
   if (!r.ok) throw new Error(j.error);
-  if (j.pending) { pending(j.code); return null; }
+  if (j.unknown || j.pending) { if (S) { S = null; store.set('state', null); } pending(j.code); return null; }
   if (j.deals) { S = j; store.set('state', j); }
   return j;
 }
@@ -265,7 +265,10 @@ document.addEventListener('submit', async e => {
 /* ---- Start ---- */
 const solo = body => { app.innerHTML = `<div class="solo">${scene(undefined, 'Neonstad i solnedgång')}<div class="in">${body}</div></div>`; };
 function install() { solo(`<h1>Lägg till Fyndradar på hemskärmen</h1><p>Då öppnas den som en vanlig app och kan skicka notiser.</p><ol><li>${icon('share')}Tryck på Dela i Safari</li><li>${icon('square-plus')}Välj Lägg till på hemskärmen</li><li>${icon('tag')}Öppna Fyndradar därifrån</li></ol><button class="link" style="margin-top:14px" data-act="anyway">Fortsätt i webbläsaren</button>`); }
-function pending(code) { solo(`<h1>Koppla den här enheten</h1><p class="key">${esc(code)}</p><p>Öppna Fyndradar på en enhet som redan är kopplad. Gå till Mer, Enheter och skriv in koden. Du kan också be Claude koppla den.</p><button class="btn" style="margin-top:20px" data-act="check">Jag har kopplat den</button>`); }
+function pending(code) {
+  solo(code ? `<h1>Koppla den här enheten</h1><p class="key">${esc(code)}</p><p>Är det din första enhet? Skicka koden till Claude i chatten där appen byggdes.</p><p>Har du redan Fyndradar på en annan enhet? Skriv koden där, under Mer och Enheter.</p><button class="btn" style="margin-top:20px" data-act="check">Jag har kopplat den</button>`
+    : `<h1>Fyndradar</h1><p>En personlig deal-radar. Den här enheten är inte kopplad än.</p><button class="btn" style="margin-top:20px" data-act="pair">Koppla den här enheten</button>`);
+}
 function fail(m) { solo(`<h1>Det gick inte att hämta fynden</h1><p>${esc(m)}</p><button class="btn" style="margin-top:20px" data-act="retry">Försök igen</button>`); }
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
