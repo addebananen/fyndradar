@@ -44,3 +44,9 @@ test('överstruket pris intill varans pris läses, men inte andra varors, och l�
   assert.equal(readPage(p + '<h1>Lampa</h1><b>1&nbsp;399 kr</b>' + ' '.repeat(3000) + '<s>9 999 kr</s>', U).before, null);
   assert.equal(readPage(p + '<h1>Lampa</h1><b>1 399:-</b><p>Lägsta priset senaste 30 dagarna 1 399 kr</p>', U).low30, null);
 });
+test('texten på sidan går före koden när varan är beställningsvara eller slut', () => {
+  const p = t => get(ld({'@type': 'Product', offers: offer(19990)}) + `<h1>Paket</h1><div>${t} 19.990:- KÖP</div>`)[1];
+  assert.equal(p('Svart: Beställningsvara Valnöt: Beställningsvara Skickas normalt inom ca 3 veckor'), 'out');
+  assert.equal(p('Vit: 2 par i lager Svart: Beställningsvara'), 'in'); assert.equal(p('Tillfälligt slut'), 'out'); assert.equal(p('Inte i lager online'), 'out');
+  assert.equal(p('I lager'), 'in'); assert.equal(p('Leverans 1-3 dagar'), 'in'); assert.equal(p('I lager om 3-4 veckor'), 'out');
+});

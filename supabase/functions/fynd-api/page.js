@@ -89,6 +89,13 @@ export function readPage(html, url) {
       r.before = best?.v ?? null;
     }
   }
+  // Koden säger ibland "i lager" fast texten bredvid priset säger beställningsvara eller slut. Då gäller texten.
+  if (r.price !== null) {
+    const h = Math.max(0, body.search(/<h1[\s>]/i)), at = body.slice(h).search(new RegExp('(^|[^\\d])' + String(r.price).replace(/\B(?=(\d{3})+$)/g, '(?:[\\s.\u00a0]|&nbsp;|&#160;|&#xA0;)?') + '(?!\\d)')), near = plain(body.slice(h, h + Math.max(at, 0) + 9000));
+    const NEG = /beställningsvara|förbeställ\w*|tillfälligt slut|slutsåld\w*|slut i (?:web+)?lager|(?:ej|inte|saknas) (?:längre )?i (?:web+)?lager|åter i lager|väntas in|har utgått|i lager om \d[^.]{0,20}|(?:skickas|levereras|leveranstid)[^.]{0,24}\d+ ?(?:[-–] ?\d+ ?)?veckor/gi;
+    if (r.stock === 'in' && NEG.test(near) && !/i (?:web+)?lager|på lager|lagervara|få kvar|\d+ (?:st|par) kvar/i.test(near.replace(NEG, ' '))) { r.stock = 'out'; r.note = 'Beställningsvara eller slut enligt texten på sidan'; }
+    if (/medlemspris/i.test(near)) r.member = true;
+  }
   // Säger beskrivningen inget om varan tas texten efter rubriken i stället.
   if (r.price !== null && (!r.descr || r.descr.length < 90 || /^köp /i.test(r.descr))) { const h = body.search(/<h1[\s>]/i); if (h >= 0) r.descr = plain(body.slice(h, h + 40000)).slice(0, 1400); }
   // "Lägsta pris 30 dagar: 1 999 kr" är butikens lagstadgade uppgift. Är den samma som dagens pris räknar butiken med rean själv, och då säger den inget.
@@ -97,6 +104,7 @@ export function readPage(html, url) {
   const lp = body.match(/class="price-history-lowest-price"[^>]*>\s*([\d\s]+)/i);
   if (lp) r.low30 = money(lp[1]); else if (m) r.low30 = money(m[1].replace(/[.\s\u00a0]/g, ''));
   if (r.low30 === r.price) r.low30 = null;
+  if (r.member) r.descr = 'Medlemspris. ' + (r.descr || '');
   return r;
 }
 
