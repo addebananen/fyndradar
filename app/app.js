@@ -1,7 +1,7 @@
 import {API, SCAN_DOC} from './config.js';
 import {icon} from './icons.js';
 import {scene, ring} from './scene.js';
-import {CATS, GROUPS, inFilter, why, cat, esc, kr, num, off, pct, LEVEL, cap, CAP, refName, shops, shop, REF_SHORT, scoreParts, trust, proven, fits, hasWords, parseQuick, when, nextScan, remindTimes, clock} from './logic.js';
+import {CATS, GROUPS, inFilter, why, cat, esc, kr, num, off, pct, LEVEL, cap, CAP, refName, shops, shop, REF_SHORT, scoreParts, trust, standing, proven, fits, hasWords, parseQuick, when, nextScan, remindTimes, clock} from './logic.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet'), toastBox = $('#toast');
 const store = {get: k => { try { return JSON.parse(localStorage.getItem('fynd-' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('fynd-' + k, JSON.stringify(v)); } catch { /* fullt eller blockerat */ } }};
@@ -59,7 +59,7 @@ const mark = (c, i, t) => `<span class="${c}">${icon(i)}<span class="vh">${t}. <
 const titled = (t, my) => { if (!my) return esc(t); const i = t.lastIndexOf(' ') + 1; return `${esc(t.slice(0, i))}<span class="nb">${esc(t.slice(i))}${mark('mk', 'list-checks', 'På din lista')}</span>`; }; // ikonen hålls ihop med sista ordet
 const gone = d => S.expired.includes(d.id), short = d => d.title.replace(/ \(20\d\d\)$/, '');
 const row = (d, my) => `<button class="row ${gone(d) ? 'old' : ''}" data-act="open" data-id="${d.id}"><span class="shot">${pic(d)}${ring(pts(d), d.warn ? 'warn' : d.level)}</span>
-  <span class="tx"><span class="t">${titled(short(d), my)}</span><span class="s">${sure(d)}${esc(gone(d) ? why(d) : place(d))}</span></span>
+  <span class="tx"><span class="t">${titled(short(d), my)}</span><span class="s">${sure(d)}${esc(gone(d) ? why(d) : [place(d), standing(d).short].filter(Boolean).join(' · '))}</span></span>
   <span class="p"><b>${kr(d.price)}</b>${off(d) ? `<em class="${soft(d) ? 'q' : ''}">−${pct(d)}</em>` : ''}</span></button>`;
 // Stort kort med bild, för raden med toppfynd.
 const tile = (d, my) => `<button class="tile" data-act="open" data-id="${d.id}"><span class="shot">${pic(d, 'big')}${ring(pts(d), d.warn ? 'warn' : d.level)}${off(d) ? `<em>−${pct(d)}</em>` : ''}</span><b>${kr(d.price)}</b><span class="t">${titled(short(d), my?.has(d.id))}</span><span class="s">${esc(place(d))}</span></button>`;
@@ -198,13 +198,14 @@ async function freshen(id) {
 }
 function dealSheet(id, keep) {
   const d = deal(id); if (!d) { toast('Fyndet är inte aktuellt längre.'); return; }
-  open = {deal: id}; const rem = S.reminders.find(r => r.deal_id === id), parts = scoreParts(d), raw = parts.reduce((a, p) => a + p[2], 0), [tl, tt, tx] = trust(d), y = keep ? $('.sh', sheet)?.scrollTop : 0;
+  open = {deal: id}; const rem = S.reminders.find(r => r.deal_id === id), parts = scoreParts(d), raw = parts.reduce((a, p) => a + p[2], 0), [tl, tt, tx] = trust(d), st = standing(d), y = keep ? $('.sh', sheet)?.scrollTop : 0;
   const facts = [['Butik', d.store], d.condition !== 'new' && ['Skick', d.condition === 'used' ? 'Begagnad' : 'Fyndvara'], ...(d.facts || []), new Date(d.ends_at || 0) > new Date() && ['Rean gäller till', cap(when(d.ends_at))], d.rating && ['Kundbetyg', `${String(d.rating).replace('.', ',')} av 5${d.rating_n ? `, ${num(d.rating_n)} omdömen` : ''}`], d.stores && ['Butiker som säljer', d.stores + (d.stores_plus ? ' eller fler' : '')], ['Kontrollerat hos butiken', cap(when(d.checked_at || d.last_seen))]].filter(Boolean);
   const search = 'https://www.prisjakt.nu/s/' + encodeURIComponent(d.title.toLowerCase().replace(/\(.*?\)|,.*$/g, '').trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/-$/, '')) + '/';
   openSheet(`<div class="sh"><i class="fade"></i>${scene(pts(d), pts(d) === null ? 'Ingen poäng, jämförelsepris saknas' : `${d.score} poäng av 100, ${LEVEL[d.level]}`)}<div class="in">${d.image ? pic(d, 'wide', false) : ''}<span class="lab ${soft(d) ? 'q' : ''}">${pts(d) === null ? 'Ingen jämförelse' : LEVEL[d.level]}</span><h2 id="sheet-title">${esc(d.title)}</h2>
     <div class="prow"><span class="big">${num(d.price)}<small> kr</small></span>${pill(d)}</div>${d.ref_price > d.price ? `<p class="save ${soft(d) ? 'q' : ''}">${kr(d.ref_price - d.price)} under ${refName(d)}</p>` : ''}${rule(d)}
     <div class="tr ${gone(d) ? 'low' : 'high'}" id="live" role="status">${liveNote(d)}</div>
     <div class="tr ${tl}">${icon({high: 'check', mid: 'search', low: 'eye-off'}[tl])}<div><b>${tt}</b><small>${esc(tx)}</small></div></div>
+    <section class="blk"><h3>Hur bra är priset?</h3><p class="st ${st.level}"><b>${st.title}</b></p><p class="muted">${esc(st.text)}</p><dl class="facts">${st.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v ? kr(v) : 'Vet inte'}</dd></div>`).join('')}</dl></section>
     ${d.verdict ? `<section class="blk"><h3>Claudes bedömning</h3><p>${esc(d.verdict)}</p></section>` : ''}
     ${pts(d) === null ? '' : `<section class="blk"><h3>Därför ${d.score} poäng</h3>${parts.map(([t, x, p, m]) => `<div class="sc"><b>${t}</b><span>${p} av ${m}</span><div class="m"><i style="width:${100 * p / m}%"></i></div><small>${esc(x)}</small></div>`).join('')}${!proven(d) && raw > d.score ? `<div class="sc"><b>Ingen bevisad prishistorik</b><span>−${raw - d.score}</span><small>Poängen stannar på 39 när det inte går att bevisa att priset har sänkts</small></div>` : raw > CAP && d.score === CAP ? `<div class="sc"><b>Något att tänka på</b><span>−${raw - CAP}</span><small>Poängen stannar på ${CAP} när varan har en skavank eller annat du bör veta</small></div>` : ''}<div class="sum"><span>Totalt</span><span>${d.score} av 100</span></div></section>`}
     <section class="blk"><h3>Fakta</h3><dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>

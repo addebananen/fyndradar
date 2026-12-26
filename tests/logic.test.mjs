@@ -43,3 +43,16 @@ test('exakt procent och säkerhet', () => {
   assert.equal(L.why({stock: 'out'}), 'Slut i lager'); assert.equal(L.why({stock: 'in', price: 5, ref_price: 5}), 'Rean är slut'); assert.equal(L.inFilter('g:hemmet', 'lampor'), true); assert.equal(L.inFilter('g:hemmet', 'tv'), false); assert.ok(L.CATS.every(c => L.GROUPS.some(g => g[2].includes(c[0]))));
   assert.equal(L.trust({warn: 'x', ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'low');
 });
+
+test('hur priset står sig över tid', () => {
+  const now = new Date('2026-12-26T12:00'), s = d => L.standing({price: 100, ...d}, now);
+  assert.equal(s({ref_kind: 'prev_low', ref_price: 150}).short, 'Okänt mot i fjol');
+  assert.equal(s({ref_kind: 'prev_low', ref_price: 150}).rows[2][1], null);
+  assert.equal(s({ref_kind: 'avg30', ref_price: 150, low_price: 100, low_note: 'enligt PriceRunner'}).short, 'Lägsta någonsin');
+  assert.equal(s({ref_kind: 'avg30', ref_price: 150, low_price: 97, low_note: 'enligt PriceRunner'}).short, 'Nära lägsta någonsin');
+  assert.equal(s({ref_kind: 'avg30', ref_price: 150, low_price: 80, low_note: 'enligt PriceRunner'}).short, 'Okänt mot i fjol');
+  assert.equal(s({ref_kind: 'prev_low', ref_price: 150, history: [['2026-01-10', 130], ['2026-12-26', 100]]}).short, 'Billigare än i fjol');
+  assert.equal(s({ref_kind: 'prev_low', ref_price: 150, history: [['2026-01-10', 90], ['2026-12-26', 100]]}).short, 'Inte billigare än i fjol');
+  assert.equal(s({ref_kind: 'prev_low', ref_price: 150, low_price: 100, low_note: 'enligt appens egna mätningar'}).short, 'Okänt mot i fjol'); // två veckors egna mätningar är inte någonsin
+  assert.equal(s({ref_kind: 'store_before', ref_price: 150}).short, 'Går inte att bedöma');
+});
