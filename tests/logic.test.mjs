@@ -39,6 +39,7 @@ test('matchning, tider och format', () => {
 
 test('exakt procent och säkerhet', () => {
   assert.equal(L.pct({price: 14490, ref_price: 24990}), '42,0\u00a0%'); assert.equal(L.pct({price: 1487, ref_price: 1942}), '23,4\u00a0%');
-  assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9, confirmed: true})[0], 'high'); assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'mid'); assert.equal(L.trust({ref_kind: 'store_before', ref_price: 2})[0], 'low');
+  assert.equal(L.trust({ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'high'); assert.equal(L.trust({ref_kind: 'prev_low', ref_price: 2})[0], 'high'); assert.equal(L.trust({ref_kind: 'store_before', ref_price: 2})[0], 'mid');
+  assert.equal(L.why({stock: 'out'}), 'Slut i lager'); assert.equal(L.why({stock: 'in', price: 5, ref_price: 5}), 'Rean är slut'); assert.equal(L.inFilter('g:hemmet', 'lampor'), true); assert.equal(L.inFilter('g:hemmet', 'tv'), false); assert.ok(L.CATS.every(c => L.GROUPS.some(g => g[2].includes(c[0]))));
   assert.equal(L.trust({warn: 'x', ref_kind: 'avg30', ref_price: 2, stores: 9})[0], 'low');
 });

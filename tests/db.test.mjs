@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
-const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy', '007_matching', '008_sizes', '009_live'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
+const sql = (await Promise.all(['001_core', '003_facts', '004_accuracy', '007_matching', '008_sizes', '009_live', '011_robot'].map(f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')))).join('\n');
 const fresh = async () => { const db = new PGlite(); await db.exec(sql); await db.exec(`insert into fynd.shops values ('x.se','Butiken');insert into fynd.shops(host,name,compare) values('jfr.se','Jämförelsen',true)`); return db; };
 const raw = async (db, p) => (await db.query('select fynd.ingest($1::jsonb) r', [JSON.stringify(p)])).rows[0].r;
 // Butikens sida visar samma pris som testet anger, och varan finns i lager.
@@ -142,4 +142,17 @@ test('fakta sparas och ett osäkert pris blir aldrig toppfynd', async () => {
   const [d] = await rows(db, 'select score, level, facts, confirmed from fynd.deals');
   assert.deepEqual(d, {score: 64, level: 'good', facts: [['Frakt', 'Fri']], confirmed: true});
   assert.equal((await rows(db, `select fynd.score(5000,10000,'prev_low',null,1) s`))[0].s, 56);
+});
+
+test('roboten läser listorna, väljer nya varor och visar bara det som går att köpa med rabatt', async () => {
+  const db = await fresh();
+  await db.exec(`create or replace function fynd.call_api(body jsonb) returns void language sql as $$ insert into public.calls values (body) $$; create table public.calls(b jsonb);
+    update fynd.shops set item_re = '/vara/' where host = 'x.se'; insert into fynd.lists values ('https://x.se/rea','')`);
+  assert.equal((await rows(db, 'select fynd.hunt(0) n'))[0].n, 1);
+  await page(db, {url: 'https://x.se/rea', price: null, stock: null, items: [{name: 'A', url: 'https://x.se/vara/1'}, {name: 'B', url: 'https://x.se/vara/2'}, {name: 'Om oss', url: 'https://x.se/om'}, {name: 'C', url: 'https://annan.se/vara/3'}]});
+  assert.equal((await rows(db, 'select fynd.hunt(1) n'))[0].n, 2);
+  assert.deepEqual((await rows(db, 'select b from public.calls order by b::text')).at(-1).b.urls.sort(), ['https://x.se/rea']);
+  await page(db, {url: 'https://x.se/vara/1', price: 500, before: 1000}); await page(db, {url: 'https://x.se/vara/2', price: 500, before: 1000, stock: 'out'});
+  assert.deepEqual(await rows(db, 'select url, price, ref, ref_kind, pct::float from fynd.finds()'), [{url: 'https://x.se/vara/1', price: 500, ref: 1000, ref_kind: 'store_before', pct: 50}]);
+  assert.equal((await rows(db, 'select fynd.hunt(2) n'))[0].n, 0);
 });

@@ -82,7 +82,7 @@ export function readPage(html, url) {
     const h1 = Math.max(0, body.search(/<h1[\s>]/i)), now = new RegExp('(^|[^\\d])' + String(r.price).replace(/\B(?=(\d{3})+$)/g, '(?:[\\s.\u00a0]|&nbsp;|&#160;|&#xA0;)?') + '(?!\\d)'), at = body.slice(h1).search(now);
     if (at >= 0) {
       const p0 = h1 + at, from = Math.max(h1, p0 - 900), part = body.slice(from, p0 + 1600); let best = null;
-      for (const m of part.matchAll(/<(?:s|del|strike)[\s>]|<[a-z]+\s[^>]*class="[^"]*(?:old-?_?price|oldprice|crossed|comparison-price|compare-?price|strike-price__price|line-through|was-price|before-price|regular-price|prisord)[^"]*"[^>]*>/gi)) {
+      for (const m of part.matchAll(/<(?:s|del|strike)[\s>]|<[a-z]+\s[^>]*class="[^"]*(?:old-?_?price|oldprice|crossed|comparison-price|compare-?price|strike-price__price|line-through|was-price|before-price|regular-price|prisord|pris-ord)[^"]*"[^>]*>/gi)) {
         const n = plain(part.slice(m.index, m.index + 420)).match(/^\D{0,30}?(\d{1,3}(?:[\s\u00a0.]\d{3})+|\d{2,7})(?:[,.]\d\d)?(?!\d)/), v = n && money(n[1].replace(/[\s\u00a0.]/g, '')), d = Math.abs(from + m.index - p0);
         if (v > r.price && v < r.price * 12 && (!best || d < best.d)) best = {v, d};
       }
