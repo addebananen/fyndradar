@@ -148,6 +148,7 @@ dialog::backdrop{background:rgba(5,1,18,.7)}
 .sum{display:flex;justify-content:space-between;gap:14px;padding-top:11px;border-top:1px solid rgba(246,234,255,.35);font-weight:600}
 .tr{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:14px 15px;border-radius:17px;background:var(--panel);border:1px solid var(--line);margin-top:18px}.tr b{display:block;font-weight:600}.tr small{display:block;font-size:15px;color:var(--muted);line-height:1.38}
 .tr.high .i{color:#6cf0b2}.tr.mid .i{color:var(--gold)}.tr.low .i{color:var(--bad)}
+.st b{font-weight:600;font-size:18px}.st.high b{color:#6cf0b2}.st.mid b{color:var(--gold)}.st.low b{color:var(--bad)}.st+.muted{margin:5px 0 14px}
 .facts div{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-top:1px solid var(--line)}.facts div:first-child{border:0;padding-top:0}.facts dt{color:var(--muted);flex:none;max-width:46%}.facts dd{text-align:right;font-weight:500;overflow-wrap:anywhere}
 .hist{width:100%;height:120px;display:block;overflow:visible}.hist text{fill:var(--muted);font:400 13px Outfit}
 .foot{display:flex;gap:9px;padding:12px 18px calc(12px + var(--sb));background:#120828;border-top:1px solid var(--line)}.foot .btn{flex:1}.foot .sq{flex:none;width:52px;padding:0}.foot .sq[aria-pressed=true]{color:var(--on);background:var(--gold)}

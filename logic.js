@@ -67,6 +67,18 @@ export function trust(d) {
   if (d.stores >= 3) return ['high', 'Sänkningen är bekräftad', `Priset är lägre än vad varan har kostat de senaste 30 dagarna enligt PriceRunner. ${shops(d)} säljer den.`];
   return ['mid', 'Rimlig jämförelse', 'Priset är lägre än de senaste 30 dagarna enligt PriceRunner, men få butiker säljer varan.'];
 }
+// Hur priset står sig över tid. Vet appen inte vad varan kostade för ett år sedan säger den det, i stället för att låta 30 dagar se ut som mer.
+export function standing(d, now = new Date()) {
+  const age = p => (now - new Date(p[0] + 'T12:00')) / 864e5, h = d.history || [], year = h.filter(p => age(p) >= 330).at(-1)?.[1] ?? null;
+  const ever = d.low_price && /PriceRunner/.test(d.low_note || '') ? Math.min(d.low_price, d.price) : null, d30 = ['prev_low', 'own', 'avg30'].includes(d.ref_kind) ? d.ref_price : null;
+  const rows = [['Nu', d.price], [d.ref_kind === 'avg30' ? 'Senaste 30 dagarna, enligt PriceRunner' : 'Lägst senaste 30 dagarna', d30], ['För ett år sedan', year], ['Lägst någonsin', ever]];
+  if (ever && d.price <= ever) return {level: 'high', short: 'Lägsta någonsin', title: 'Lägsta priset någonsin', text: 'PriceRunner har aldrig sett ett lägre pris på varan. Är modellen ny finns det inget pris från i fjol.', rows};
+  if (year && d.price < year) return {level: 'high', short: 'Billigare än i fjol', title: `${kr(year - d.price)} billigare än i fjol`, text: 'Appen har själv följt priset i nästan ett år.', rows};
+  if (year) return {level: 'low', short: 'Inte billigare än i fjol', title: 'Inte billigare än i fjol', text: `Varan kostade ${kr(year)} för ungefär ett år sedan. Rean är alltså inget ovanligt pris.`, rows};
+  if (ever && d.price <= ever * 1.05) return {level: 'high', short: 'Nära lägsta någonsin', title: 'Nära lägsta priset någonsin', text: `Det lägsta kända priset är ${kr(ever)}, alltså ${kr(d.price - ever)} lägre än nu. Är modellen ny finns det inget pris från i fjol.`, rows};
+  if (d30) return {level: 'mid', short: 'Okänt mot i fjol', title: 'Sänkt nu, men okänt mot i fjol', text: 'Priset är lägre än de senaste 30 dagarna. Ingen källa säger vad varan kostade för ett år sedan, så den kan ha varit lika billig förut.', rows};
+  return {level: 'mid', short: 'Går inte att bedöma', title: 'Går inte att säga om det är billigt', text: 'Det finns bara butikens eget jämförpris och ingen prishistorik.', rows};
+}
 // Varför ett sparat fynd inte går att köpa till det priset just nu.
 export const why = d => (d.stock === 'out' ? 'Slut i lager' : d.flat ? 'Samma pris i en månad, ingen rea' : d.ref_price && d.price >= d.ref_price ? 'Rean är slut' : 'Inte bekräftat just nu');
 
