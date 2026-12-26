@@ -2,6 +2,7 @@
 // eller cron-hemligheten. Den privata push-nyckeln ligger bara i Supabase Vault.
 import webpush from 'npm:web-push@3.6.7';
 import postgres from 'npm:postgres@3.4.5';
+import {readPage, readCompare} from './page.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, {prepare: false, max: 3, idle_timeout: 20});
 const ORIGINS = ['https://addebananen.github.io', 'http://localhost:4180'];
@@ -59,15 +60,54 @@ async function flush() {
   return {sent};
 }
 
+/* ---- Butikernas sidor ---- */
+declare const EdgeRuntime: {waitUntil(p: Promise<unknown>): void};
+const UA = 'Fyndradar/1.0 (personlig priskoll; https://github.com/addebananen/fyndradar)';
+type Shop = {host: string; delay: number; compare: boolean};
+async function readOne(url: string, shops: Map<string, Shop>) {
+  const shop = shops.get(new URL(url).hostname);
+  if (!shop) return null;
+  let out: Record<string, unknown> = {url, status: 0};
+  try {
+    const r = await fetch(url, {headers: {'User-Agent': UA, 'Accept-Language': 'sv-SE,sv', Accept: 'text/html'}, signal: AbortSignal.timeout(15000)});
+    const end = new URL(r.url || url);
+    out = {url, status: r.status};
+    if (end.hostname !== new URL(url).hostname) out.note = 'Sidan skickar vidare till ' + end.hostname;
+    else if (r.ok) {
+      const html = await r.text();
+      if (html.length > 6e6) out.note = 'Sidan är för stor';
+      else {
+        Object.assign(out, (shop.compare ? readCompare : readPage)(html, url));
+        if (end.pathname.replace(/\/$/, '') !== new URL(url).pathname.replace(/\/$/, '')) { // borttagna varor skickas ofta vidare till en kategori eller en annan vara
+          if (shop.compare || !out.price) out = {url, status: 404, note: 'Sidan finns inte längre'}; else { out.price = null; out.note = 'Adressen har ändrats till ' + end.href; }
+        }
+      }
+    } else await r.body?.cancel();
+  } catch (e) { out.note = 'Gick inte att läsa: ' + (e as Error).message.slice(0, 120); }
+  await sql`select fynd.put_probe(${sql.json(out as never)})`;
+  return out;
+}
+// En sida i taget per butik med paus emellan, flera butiker samtidigt. Avbryts i tid, så att funktionen hinner bli klar.
+async function readAll(urls: string[]) {
+  const shops = new Map((await sql<Shop[]>`select host, delay, compare from fynd.shops`).map(s => [s.host, s])), by = new Map<string, string[]>(), stop = Date.now() + 110000;
+  for (const u of new Set(urls)) { const h = new URL(u).hostname; if (shops.has(h)) by.set(h, [...by.get(h) || [], u]); }
+  await Promise.all([...by].map(async ([h, list]) => {
+    for (const [i, u] of list.entries()) {
+      if (Date.now() > stop) { console.error('hann inte', h, list.length - i); return; }
+      if (i) await new Promise(r => setTimeout(r, shops.get(h)!.delay * 1000));
+      await readOne(u, shops);
+    }
+  }));
+}
+
 async function state(me: string) {
   const [r] = await sql`select
     coalesce((select jsonb_agg(to_jsonb(d) - 'hidden' - 'gone' || jsonb_build_object('history',
         (select jsonb_agg(jsonb_build_array(p.day, p.price) order by p.day) from fynd.prices p where p.deal_id = d.id and p.day > current_date - 365)) order by d.score desc)
-      from (select * from fynd.deals where not hidden and (saved or (not gone and last_seen > now() - interval '4 days' and (ends_at is null or ends_at > now())))
-        order by saved desc, score desc limit 300) d), '[]') deals,
-    coalesce((select jsonb_agg(d.id) from fynd.deals d where d.saved and (d.gone or d.last_seen < now() - interval '4 days' or d.ends_at < now())), '[]') expired,
+      from (select * from fynd.deals f where not hidden and (saved or fynd.live(f)) order by saved desc, score desc limit 300) d), '[]') deals,
+    coalesce((select jsonb_agg(d.id) from fynd.deals d where d.saved and not fynd.live(d)), '[]') expired,
     coalesce((select jsonb_agg(to_jsonb(w) || jsonb_build_object('deals',
-        coalesce((select jsonb_agg(m.deal_id) from fynd.matches m where m.watch_id = w.id), '[]')) order by w.created_at desc) from fynd.watches w), '[]') watches,
+        coalesce((select jsonb_agg(m.deal_id) from fynd.matches m join fynd.deals d on d.id = m.deal_id where m.watch_id = w.id and fynd.live(d) and not d.hidden and (w.max_price is null or d.price <= w.max_price)), '[]')) order by w.created_at desc) from fynd.watches w), '[]') watches,
     coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'deal_id', r.deal_id, 'at', r.at) order by r.at) from fynd.reminders r where r.sent_at is null), '[]') reminders,
     coalesce((select jsonb_agg(to_jsonb(n) - 'pushed_at') from (select * from fynd.notices order by id desc limit 60) n), '[]') notices,
     coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'last_seen', v.last_seen, 'push', v.push_endpoint is not null, 'me', v.id = ${me}::uuid) order by v.created_at)
@@ -95,10 +135,14 @@ async function watchSave(b: Record<string, unknown>) {
 }
 
 async function handle(req: Request, b: Record<string, unknown>) {
-  if (b.action === 'push') {
+  if (b.action === 'push' || b.action === 'probe' || b.action === 'check') {
     const [s] = await sql`select decrypted_secret v from vault.decrypted_secrets where name = 'fynd_cron_secret'`;
     if (!s?.v || req.headers.get('x-cron-secret') !== s.v) throw new Bad('Nej', 403);
-    return flush();
+    if (b.action === 'push') return flush();
+    const urls = b.action === 'probe' ? (Array.isArray(b.urls) ? b.urls.filter(u => typeof u === 'string' && u.startsWith('https://')).slice(0, 40) : [])
+      : (await sql`select url from fynd.deals where not gone and not hidden and (saved or last_seen > now() - interval '5 days') order by checked_at nulls first limit 200`).map(r => r.url);
+    EdgeRuntime.waitUntil(readAll(urls).catch(e => console.error('läsning', e)));
+    return {reading: urls.length};
   }
   const token = req.headers.get('x-device') || '';
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) throw new Bad('Enheten saknar nyckel.', 401);
@@ -117,6 +161,11 @@ async function handle(req: Request, b: Record<string, unknown>) {
     case 'state': case 'pair': break;
     case 'watch.save': { const saved = await watchSave(b); return {...await state(dev.id), saved}; }
     case 'watch.delete': await sql`delete from fynd.watches where id = ${id(b.id)}`; break;
+    case 'deal.check': { // läser butikens sida nu, när någon öppnar ett fynd
+      const [d] = await sql`select url, coalesce(checked_at < now() - interval '3 minutes', true) stale from fynd.deals where id = ${id(b.id)}`;
+      if (d?.stale) await readOne(d.url, new Map((await sql<Shop[]>`select host, delay, compare from fynd.shops`).map(s => [s.host, s])));
+      break;
+    }
     case 'deal.save': await sql`update fynd.deals set saved = ${b.on === true} where id = ${id(b.id)}`; break;
     case 'deal.hide': await sql`update fynd.deals set hidden = ${b.on === true}, saved = false where id = ${id(b.id)}`; break;
     case 'remind.add': {

@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readPage, readCompare} from '../supabase/functions/fynd-api/page.js';
+const ld = o => `<html><script type="application/ld+json">${JSON.stringify(o)}</script></html>`, U = 'https://x.se/p/1';
+const offer = (price, o) => ({'@type': 'Offer', price, priceCurrency: 'SEK', availability: 'https://schema.org/InStock', ...o});
+const get = (h, u = U) => { const r = readPage(h, u); return [r.price, r.stock]; };
+
+test('läser pris, lager, förepris, bild och betyg', () => {
+  const r = readPage(ld({'@graph': [{'@type': 'Product', name: 'LG 65&quot;', image: ['/b.jpg'], offers: [offer(18490, {priceSpecification: {priceType: 'StrikethroughPrice', price: 29999}})], aggregateRating: {ratingValue: 4.78, reviewCount: 825}}]}) + '<p>Lägsta pris senaste 30 dagarna: 20&nbsp;990 kr</p>', U);
+  assert.deepEqual([r.name, r.price, r.before, r.low30, r.stock, r.image, r.rating, r.rating_n], ['LG 65"', 18490, 29999, 20990, 'in', 'https://x.se/b.jpg', 4.8, 825]);
+});
+test('slut, beställningsvara och utgången vara räknas inte som i lager', () => {
+  for (const a of ['OutOfStock', 'BackOrder', 'PreOrder', 'Discontinued', 'SoldOut']) assert.deepEqual(get(ld({'@type': 'Product', offers: offer(100, {availability: 'http://schema.org/' + a})})), [100, 'out']);
+  assert.deepEqual(get(ld({'@type': 'Product', offers: offer('1 299,00', {availability: undefined})})), [1299, null]);
+});
+test('tvetydiga sidor ger inget pris', () => {
+  assert.equal(get(ld({'@type': 'Product', offers: [offer(100), offer(200)]}))[0], null);
+  assert.equal(get(ld({'@type': 'Product', offers: {'@type': 'AggregateOffer', lowPrice: 100, highPrice: 300, priceCurrency: 'SEK'}}))[0], null);
+  assert.equal(get(ld({'@type': 'Product', offers: offer(100)}) + '<meta property="product:price:amount" content="150">')[0], null);
+  assert.equal(get(ld({'@type': 'Product', offers: offer(100, {priceCurrency: 'EUR'})}))[0], null);
+  assert.equal(get(ld({'@type': 'ProductGroup', hasVariant: [{'@type': 'Product', offers: offer(100)}, {'@type': 'Product', offers: offer(200)}]}))[0], null);
+});
+test('rätt variant väljs när adressen pekar ut den, och andra varor på sidan stör inte', () => {
+  const v = (n, p) => ({'@type': 'Product', name: n, url: 'https://x.se/p/1?v=' + n, offers: offer(p)});
+  assert.deepEqual(get(ld({'@type': 'ProductGroup', hasVariant: [v('a', 100), v('b', 200)]}), 'https://x.se/p/1?v=b'), [200, 'in']);
+  assert.deepEqual(get(ld([{'@type': 'Product', url: 'https://x.se/p/2', offers: offer(50)}, {'@type': 'Product', url: U, offers: offer(100)}])), [100, 'in']);
+});
+test('mikrodata som hos Thomann', () => {
+  const h = a => `<div itemprop="offers" itemscope><meta itemprop="price" content="1599"><meta itemprop="priceCurrency" content="SEK"><link itemprop="availability" href="https://schema.org/${a}"></div>`;
+  assert.deepEqual(get(h('InStock')), [1599, 'in']); assert.deepEqual(get(h('OutOfStock')), [1599, 'out']);
+  assert.deepEqual(get('<h1>Kampanj</h1>'), [null, null]);
+});
+test('PriceRunner: jämförpris, säljare och listor', () => {
+  const pay = o => `<script id="initial_payload" type="application/json">${JSON.stringify(o)}</script>`;
+  const r = readCompare(ld({'@graph': [{'@type': 'Product', name: 'LG C6', offers: {'@type': 'AggregateOffer', lowPrice: '18490.00', highPrice: '29999.00', priceCurrency: 'SEK', offerCount: 10, offers: [{price: '18490.00', availability: 'https://schema.org/InStock', seller: {name: 'POWER'}}]}}]}) + pay({a: {priceLevel: 'CHEAPEST_EVER', priceChange: {absolute: '-6500.00', percent: '-26.01'}}}), 'https://www.pricerunner.se/pl/2-1/TV/LG-priser');
+  assert.deepEqual([r.price, r.before, r.level, r.offers, r.sellers], [18490, 24990, 'CHEAPEST_EVER', 10, [{shop: 'POWER', price: 18490, stock: 'in'}]]);
+  const l = readCompare(pay({products: [{name: 'A', url: '/pl/1-1/x', lowestPrice: {amount: '750.00'}, priceDrop: {oldPrice: {amount: '1000.00'}}, previewMerchants: {count: 3, merchants: [{name: 'POWER'}]}}]}), 'https://www.pricerunner.se/deals');
+  assert.deepEqual(l.items, [{name: 'A', url: 'https://www.pricerunner.se/pl/1-1/x', price: 750, was: 1000, pct: 25, shops: 3, seen_at: ['POWER']}]);
+});
