@@ -15,6 +15,7 @@ test('snabbtext tolkas', () => {
   assert.deepEqual(q('tv 12000 kr'), ['Tv', 'tv', [], 12000]);
   assert.deepEqual(q('Säng 80 cm'), ['Säng 80 cm', 'sang', ['80'], null]);
   assert.deepEqual(q('elgitarrer'), ['Elgitarrer', 'gitarr', ['elgitarr'], null]);
+  for (const [s, k] of [['TV på 65 tum', '65'], ['LG OLED C6 i 65 tum', 'lg oled c6 65'], ['Laptop med rtx 5060', 'laptop 5060'], ['TV, minst 65 tum', '65'], ['65 tums tv', '65'], ['högtalare från Sonos till köket', 'sonos'], ['tv bänk 180 cm', 'tv-bänk 180']]) assert.deepEqual(L.parseQuick(s).keywords, [k], s);
   for (const [s, c] of [['tv bänk', 'mobler'], ['tangentbord till datorn', 'dator'], ['basförstärkare', 'gitarr'], ['datorskärm', 'skarm'], ['gitarrförstärkare', 'gitarr'], ['studiomonitor', 'studio'], ['robotdammsugare', 'hem'], ['Fender Stratocaster', 'gitarr'], ['bäddmadrass', 'sang']]) assert.equal(L.parseQuick(s).category, c, s);
   assert.deepEqual(q('Tamron 70-200'), ['Tamron 70-200', null, ['tamron 70-200'], null]);
 });

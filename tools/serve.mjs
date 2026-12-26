@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 const root = new URL('../app/', import.meta.url).pathname, sql = f => readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8');
-const db = new PGlite(); await db.exec(await sql('001_core')); await db.exec(await sql('003_facts')); await db.exec(await sql('004_accuracy')); await db.exec(await sql('007_matching'));
+const db = new PGlite(); await db.exec(await sql('001_core')); await db.exec(await sql('003_facts')); await db.exec(await sql('004_accuracy')); await db.exec(await sql('007_matching')); await db.exec(await sql('008_sizes'));
 const one = async (s, a) => (await db.query(s, a)).rows[0];
 const empty = process.argv.includes('--empty'), pend = process.argv.includes('--pending');
 if (!empty) {
@@ -22,8 +22,9 @@ const A = {
   'watch.delete': b => db.query('delete from fynd.watches where id=$1', [b.id]), 'deal.save': b => db.query('update fynd.deals set saved=$2 where id=$1', [b.id, b.on]), 'deal.hide': b => db.query('update fynd.deals set hidden=$2 where id=$1', [b.id, b.on]),
   'remind.add': b => db.query('insert into fynd.reminders(deal_id,at) values($1,$2)', [b.id, b.at]), 'remind.remove': b => db.query('delete from fynd.reminders where deal_id=$1', [b.id]), 'notices.read': () => db.query('update fynd.notices set read_at=now()'), 'settings.set': b => db.query(`update fynd.config set value=to_jsonb($1::boolean) where key='digest'`, [b.digest]), state: () => {},
 };
+let paired = 0;
 const TYPE = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
 createServer(async (q, s) => {
-  if (q.url === '/api') { let t = ''; for await (const c of q) t += c; const b = JSON.parse(t); const send = (c, o) => { s.writeHead(c, {'Content-Type': 'application/json'}); s.end(JSON.stringify(o)); }; try { if (pend) return send(200, {pending: true, code: 'K7PM3X'}); if (!A[b.action]) return send(400, {error: 'Finns inte i testservern'}); await A[b.action](b); return send(200, await state()); } catch (e) { return send(500, {error: e.message}); } }
+  if (q.url === '/api') { let t = ''; for await (const c of q) t += c; const b = JSON.parse(t); const send = (c, o) => { s.writeHead(c, {'Content-Type': 'application/json'}); s.end(JSON.stringify(o)); }; try { if (pend) { if (b.action === 'approve-test') { paired = 2; return send(200, {ok: 1}); } if (b.action === 'pair') paired ||= 1; if (paired < 2) return send(200, paired ? {pending: true, code: 'K7PM3X'} : {unknown: true}); if (b.action === 'pair') b.action = 'state'; } if (!A[b.action]) return send(400, {error: 'Finns inte i testservern'}); await A[b.action](b); return send(200, await state()); } catch (e) { return send(500, {error: e.message}); } }
   const p = normalize(decodeURIComponent(q.url.split('?')[0])); try { const f = await readFile(join(root, p.endsWith('/') ? p + 'index.html' : p)); s.writeHead(200, {'Content-Type': TYPE[extname(p)] || 'text/html'}); s.end(f); } catch { s.writeHead(404); s.end(); }
 }).listen(process.env.PORT || 4180, () => console.log('http://localhost:' + (process.env.PORT || 4180)));

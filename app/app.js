@@ -32,8 +32,9 @@ let loading = null; // en hämtning i taget; den som väntar får samma svar
 function load() {
   return loading ||= (async () => {
     busy = true; document.querySelectorAll('.re .i').forEach(i => i.classList.add('spin'));
-    try { await api('state'); } catch (e) { if (S) toast(e.message); else fail(e.message); }
-    busy = false; loading = null; if (S && !$('.solo')) render();
+    let got = null;
+    try { got = await api('state'); } catch (e) { if (S) toast(e.message); else fail(e.message); }
+    busy = false; loading = null; if (got || (S && !$('.solo'))) { render(); subState(); }
   })();
 }
 
@@ -53,8 +54,9 @@ const rule = d => {
     <div class="rl">${d.low_price ? `<span class="lo">${d.price < d.low_price ? 'Tidigare lägst' : 'Lägst'} ${kr(d.low_price)}${d.low_note ? ', ' + esc(d.low_note) : ''}</span>` : `<span>Nu ${kr(d.price)}</span>`}${d.ref_price ? `<span>${REF_SHORT[d.ref_kind]} ${kr(d.ref_price)}</span>` : ''}</div>`;
 };
 const mark = (c, i, t) => `<span class="${c}">${icon(i)}<span class="vh">${t}. </span></span>`;
+const titled = (t, my) => { if (!my) return esc(t); const i = t.lastIndexOf(' ') + 1; return `${esc(t.slice(0, i))}<span class="nb">${esc(t.slice(i))}${mark('mk', 'list-checks', 'På din lista')}</span>`; }; // ikonen hålls ihop med sista ordet
 const row = (d, my) => `<button class="row ${S.expired.includes(d.id) ? 'old' : ''}" data-act="open" data-id="${d.id}">${ring(pts(d), d.warn ? 'warn' : d.level)}
-  <span><span class="t">${esc(d.title.replace(/ \(20\d\d\)$/, ''))}${my ? ' ' + mark('mk', 'list-checks', 'På din lista') : ''}</span><span class="s">${S.expired.includes(d.id) ? 'Inte bekräftat längre' : (d.confirmed && !d.warn && !old(d) ? mark('ok', 'check', 'Kontrollerat') : '') + esc(place(d))}</span></span>
+  <span><span class="t">${titled(d.title.replace(/ \(20\d\d\)$/, ''), my)}</span><span class="s">${S.expired.includes(d.id) ? 'Inte bekräftat längre' : (d.confirmed && !d.warn && !old(d) ? mark('chk', 'check', 'Kontrollerat') : '') + esc(place(d))}</span></span>
   <span class="p"><b>${kr(d.price)}</b>${off(d) ? `<em class="${soft(d) ? 'q' : ''}">−${pct(d)}</em>` : '<em class="q">ingen jämförelse</em>'}</span></button>`;
 const group = (ds, my) => {
   const list = a => `<div class="group">${a.map(d => row(d, my?.has(d.id))).join('')}</div>`;
@@ -114,7 +116,7 @@ function watchCard(w) {
 function viewList() {
   const saved = sorted(S.deals.filter(d => d.saved)), ws = S.watches;
   return `<div class="lim"><div class="head"><h1>Min lista</h1><p>Skriv vad du är ute efter. Claude letar efter det i varje sökrunda och säger till när priset är bra.</p></div>
-    <form class="add" data-form="quick"><label class="box">${icon('plus')}<span class="vh">Vad är du ute efter?</span><input name="t" placeholder="TV 55 tum under 12 000" autocomplete="off" enterkeyhint="done" maxlength="80"></label><button class="btn">Lägg till</button></form>
+    <form class="add" data-form="quick"><label class="box">${icon('plus')}<span class="vh">Vad är du ute efter?</span><input name="t" placeholder="TV under 12 000" autocomplete="off" enterkeyhint="done" maxlength="80"></label><button class="btn">Lägg till</button></form>
     ${ws.length ? `<div class="wcols">${ws.map(watchCard).join('')}</div>` : `<div class="empty"><h2>Vad vill du ha?</h2><p>Till exempel en tv, en elgitarr eller en ny säng. Du kan sätta ett maxpris och berätta mer om vad som är viktigt.</p>${['TV', 'Högtalare', 'Elgitarr', 'Säng'].map(t => `<button class="btn alt" data-act="new" data-v="${t}">${t}</button>`).join('')}</div>`}
     <div class="sec"><h2>Sparade fynd</h2>${saved.length ? '<p>Du får en notis om något av dem blir billigare.</p>' : ''}</div>${saved.length ? group(saved) : `<div class="empty"><p style="margin:0">Tryck på bokmärket på ett fynd för att spara det här. Då får du en notis om det blir billigare.</p></div>`}</div>`;
 }
@@ -248,7 +250,8 @@ const ACT = {
   wrm: async () => { const w = open.watch; sheet.close(); try { await api('watch.delete', {id: w.id}); render(); toast(`”${w.title}” är borttagen.`, 'Ångra', () => act('watch.save', {...w, id: undefined})); } catch (x) { toast(x.message); } },
   push: () => togglePush(), digest: () => act('settings.set', {digest: S.settings.digest !== true}), pushtest: async () => { try { await api('push.test'); toast('Testnotisen är skickad.'); } catch (e) { toast(e.message); } },
   devrm: e => { if (confirm('Ta bort enheten? Den behöver kopplas igen för att öppna appen.')) act('device.remove', {id: e.dataset.id}, 'Enheten är borttagen.'); },
-  anyway: () => { store.set('browser', true); start(); }, retry: () => { app.innerHTML = '<p class="boot">Hämtar dina fynd …</p>'; load(); }, check: async () => { await load(); if ($('.key')) toast('Enheten är inte kopplad än.'); else { await subState(); } },
+  anyway: () => { installing = false; store.set('browser', true); start(); }, retry: () => { app.innerHTML = '<p class="boot">Hämtar dina fynd …</p>'; load(); }, check: async () => { await load(); if ($('.key')) toast('Enheten är inte kopplad än.'); },
+  pair: async e => { e.disabled = true; try { await api('pair'); } catch (x) { e.disabled = false; toast(x.message); } },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act]?.(b); });
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; $('#results').innerHTML = results(); } else if (e.target.closest('[data-form=watch]')) preview(); });
@@ -265,7 +268,8 @@ document.addEventListener('submit', async e => {
 
 /* ---- Start ---- */
 const solo = body => { app.innerHTML = `<div class="solo">${scene(undefined, 'Neonstad i solnedgång')}<div class="in">${body}</div></div>`; };
-function install() { solo(`<h1>Lägg till Fyndradar på hemskärmen</h1><p>Då öppnas den som en vanlig app och kan skicka notiser.</p><ol><li>${icon('share')}Tryck på Dela i Safari</li><li>${icon('square-plus')}Välj Lägg till på hemskärmen</li><li>${icon('tag')}Öppna Fyndradar därifrån</li></ol><button class="link" style="margin-top:14px" data-act="anyway">Fortsätt i webbläsaren</button>`); }
+let installing = false;
+function install() { installing = true; solo(`<h1>Lägg till Fyndradar på hemskärmen</h1><p>Då öppnas den som en vanlig app och kan skicka notiser.</p><ol><li>${icon('share')}Tryck på Dela i Safari</li><li>${icon('square-plus')}Välj Lägg till på hemskärmen</li><li>${icon('tag')}Öppna Fyndradar därifrån</li></ol><button class="link" style="margin-top:14px" data-act="anyway">Fortsätt i webbläsaren</button>`); }
 function pending(code) {
   solo(code ? `<h1>Koppla den här enheten</h1><p class="key">${esc(code)}</p><p>Är det din första enhet? Skicka koden till Claude i chatten där appen byggdes.</p><p>Har du redan Fyndradar på en annan enhet? Skriv koden där, under Mer och Enheter.</p><button class="btn" style="margin-top:20px" data-act="check">Jag har kopplat den</button>`
     : `<h1>Fyndradar</h1><p>En personlig deal-radar. Den här enheten är inte kopplad än.</p><button class="btn" style="margin-top:20px" data-act="pair">Koppla den här enheten</button>`);
@@ -279,6 +283,6 @@ async function start() {
   if (p.get('fynd') && S) dealSheet(p.get('fynd')); if (location.search) window.history.replaceState(null, '', './'); if (view === 'notiser' && S) go('notiser');
 }
 navigator.serviceWorker?.addEventListener('message', async e => { if (e.data.type === 'refresh') load(); if (e.data.type === 'open') { await load(); if (e.data.deal) dealSheet(e.data.deal); else go('notiser'); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !$('.solo')) load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !installing) load(); });
 let wide = innerWidth >= 820; addEventListener('resize', () => { if ((innerWidth >= 820) !== wide) { wide = !wide; if (S && !$('.solo')) render(); } });
 start();
