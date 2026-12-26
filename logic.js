@@ -1,6 +1,7 @@
 // Ren logik utan DOM, så att den går att testa.
 export const CATS = [
   ['tv', 'TV', 'tv', ['tv', 'teve', 'oled', 'qled', 'miniled', 'projektor']],
+  ['surround', 'Hemmabio', 'clapperboard', ['surround', 'hemmabio', 'hemmabiopaket', 'högtalarpaket', 'biopaket', 'surroundpaket', 'surroundsystem', 'atmos', 'hemmabioförstärkare', 'receiver']],
   ['hogtalare', 'Högtalare', 'speaker', ['högtalare', 'soundbar', 'subwoofer', 'förstärkare', 'skivspelare', 'hifi', 'sonos', 'klipsch', 'bluetooth-högtalare']],
   ['horlurar', 'Hörlurar', 'headphones', ['hörlurar', 'headset', 'airpods', 'earbuds', 'lurar']],
   ['dator', 'Datorer', 'cpu', ['dator', 'laptop', 'macbook', 'grafikkort', 'processor', 'ssd', 'rtx', 'ryzen', 'tangentbord', 'datormus']],
@@ -13,10 +14,22 @@ export const CATS = [
   ['studio', 'Studio', 'mic-vocal', ['mikrofon', 'ljudkort', 'studiomonitor', 'studio', 'mixer', 'mixerbord']],
   ['sang', 'Sängar', 'bed-double', ['säng', 'kontinentalsäng', 'ramsäng', 'madrass', 'bäddmadrass']],
   ['mobler', 'Möbler', 'sofa', ['möbel', 'möbler', 'soffa', 'spelstol', 'gamingstol', 'kontorsstol', 'fåtölj', 'stol', 'bord', 'skrivbord', 'bokhylla', 'hylla', 'tv-bänk', 'matbord']],
-  ['hem', 'Hem och kök', 'house', ['dammsugare', 'robotdammsugare', 'kaffe', 'espresso', 'kaffemaskin', 'airfryer', 'lampa', 'hue', 'tvättmaskin', 'kylskåp']],
+  ['lampor', 'Lampor', 'lamp', ['lampa', 'lampor', 'bordslampa', 'golvlampa', 'taklampa', 'vägglampa', 'hänglampa', 'pendel', 'plafond', 'belysning', 'hue']],
+  ['inredning', 'Inredning', 'armchair', ['inredning', 'matta', 'mattor', 'spegel', 'vas', 'kudde', 'pläd', 'gardin', 'gardiner', 'tavla', 'ljusstake', 'kruka', 'väggklocka']],
+  ['kok', 'Kök och knivar', 'chef-hat', ['kök', 'kniv', 'knivar', 'knivset', 'köksknivar', 'kockkniv', 'santoku', 'stekpanna', 'kastrull', 'gryta', 'skärbräda', 'bestick', 'porslin']],
+  ['hem', 'Hushåll', 'house', ['dammsugare', 'robotdammsugare', 'kaffe', 'espresso', 'kaffemaskin', 'airfryer', 'tvättmaskin', 'kylskåp']],
   ['foto', 'Kamera', 'camera', ['kamera', 'objektiv', 'drönare', 'gopro']],
   ['ovrigt', 'Övrigt', 'package', []],
 ];
+// Startsidans avdelningar, i den ordning de visas.
+export const GROUPS = [
+  ['hemmet', 'Till nya hemmet', ['mobler', 'sang', 'lampor', 'inredning', 'kok', 'hem']],
+  ['teknik', 'Dator, skärm och tv', ['dator', 'skarm', 'tv', 'spel', 'mobil', 'foto']],
+  ['ljud', 'Ljud och hemmabio', ['surround', 'hogtalare', 'horlurar']],
+  ['musik', 'Instrument och studio', ['gitarr', 'keys', 'trum', 'studio']],
+  ['mer', 'Mer', ['ovrigt']],
+];
+export const inFilter = (f, c) => (f.startsWith('g:') ? !!GROUPS.find(g => g[0] === f.slice(2))?.[2].includes(c) : f === c);
 export const cat = id => CATS.find(c => c[0] === id) || CATS[CATS.length - 1];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 export const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
@@ -26,7 +39,7 @@ export const off = d => (d.ref_price > d.price ? Math.round(100 * (1 - d.price /
 export const pct = d => (d.ref_price > d.price ? (100 * (1 - d.price / d.ref_price)).toFixed(1).replace('.', ',') : '0') + '\u00a0%';
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const LEVEL = {super: 'Toppfynd', good: 'Bra pris', ok: 'Okej pris'};
-export const refName = d => ({avg30: `${/pricerunner/i.test(d.source || '') ? 'PriceRunners' : 'källans'} jämförpris`, prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'}[d.ref_kind]);
+export const refName = d => ({avg30: 'PriceRunners jämförpris', prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'}[d.ref_kind]);
 export const REF_SHORT = {avg30: 'Jämförpris', prev_low: 'Lägst 30 dagar', store_before: 'Förepris'};
 export const shops = d => d.stores + (d.stores_plus ? '+' : '') + (d.stores === 1 ? '\u00a0butik' : '\u00a0butiker');
 export const shop = d => (d.store === 'PriceRunner' ? null : d.store); // PriceRunner är ingen butik
@@ -42,15 +55,16 @@ export function scoreParts(d) {
     ['Jämförbarhet', d.stores >= 3 ? `${shops(d)} säljer varan` : 'Färre än tre butiker säljer varan, eller okänt antal', d.stores >= 3 ? 10 : 0, 10],
   ];
 }
-// Hur mycket man kan lita på procentsatsen.
+// Hur mycket man kan lita på procentsatsen. Priset och lagret är alltid lästa från butikens egen sida.
 export function trust(d) {
-  if (d.warn) return ['low', 'Osäkert pris', d.warn];
-  if (!d.ref_price) return ['low', 'Går inte att bedöma', 'Det finns inget jämförelsepris, så vi vet inte hur bra priset är.'];
-  if (d.ref_kind === 'store_before') return ['low', 'Butikens egen siffra', 'Förepriset kommer från butiken och har inte gått att kontrollera mot andra.'];
-  if (!d.confirmed) return ['mid', 'Från en prislista', 'Claude har läst priset i en lista men inte öppnat produktsidan. Därför kan poängen inte bli högre än 64.'];
-  if (d.ref_kind === 'avg30' && d.stores >= 3) return ['high', 'Kontrollerat pris', `Claude har öppnat produktsidan och sett priset. ${shops(d)} säljer varan. Jämförpriset är PriceRunners eget och ska spegla de senaste 30 dagarna.`];
-  return ['mid', 'Rimlig jämförelse', d.ref_kind === 'prev_low' ? 'Butiken måste enligt lag visa sitt lägsta pris från de senaste 30 dagarna, men andra butiker är inte jämförda.' : 'Priset är kontrollerat, men för få butiker säljer varan för en säker jämförelse.'];
+  if (d.warn) return ['low', 'Läs det här först', d.warn];
+  if (d.ref_kind === 'store_before') return ['mid', 'Jämfört med butikens förepris', 'Priset stämmer, men förepriset kommer från butiken själv och kan vara tilltaget. Därför ger rabatten färre poäng.'];
+  if (d.ref_kind === 'prev_low') return ['high', 'Jämfört med butikens lägsta pris', 'Butiken visar sitt lägsta pris från de senaste 30 dagarna före rean. Det är det appen räknar mot.'];
+  if (d.stores >= 3) return ['high', 'Jämfört med andra butiker', `${shops(d)} säljer varan. Jämförpriset är PriceRunners, läst från varans sida.`];
+  return ['mid', 'Rimlig jämförelse', 'Jämförpriset är PriceRunners, men få butiker säljer varan.'];
 }
+// Varför ett sparat fynd inte går att köpa till det priset just nu.
+export const why = d => (d.stock === 'out' ? 'Slut i lager' : d.ref_price && d.price >= d.ref_price ? 'Rean är slut' : 'Inte bekräftat just nu');
 
 // Samma regler som fynd.has_words: längre ord får stå mitt i ett ord, korta måste börja ett ord,
 // och en siffra i kanten får inte sitta ihop med fler siffror ("65" finns inte i "165").
