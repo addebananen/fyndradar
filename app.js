@@ -43,7 +43,7 @@ const deal = id => S.deals.find(d => d.id === id);
 const mine = () => new Set(S.watches.filter(w => w.active).flatMap(w => w.deals));
 const pts = d => (d.ref_price || d.low_price ? d.score : null); // utan jämförelse finns ingen poäng att visa
 const soft = d => !proven(d);
-const place = d => [shop(d), d.condition === 'bstock' && 'fyndvara', d.condition === 'used' && 'begagnad', 'i\u00a0lager'].filter(Boolean).join(', ');
+const place = d => [shop(d), d.condition === 'bstock' && 'fyndvara', d.condition === 'used' && 'begagnad'].filter(Boolean).join(', '); // allt i listan finns i lager, annars visas det inte
 const sure = d => (proven(d) && !gone(d) ? mark('ok', 'check', 'Prissänkningen är bekräftad') : '');
 const checked = () => S.deals.map(d => d.checked_at).filter(Boolean).sort().at(-1);
 // Butikens produktbild. Saknas den, eller går den inte att hämta, visas kategorins ikon.
