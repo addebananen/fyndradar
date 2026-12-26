@@ -66,6 +66,16 @@ export function readPage(html, url) {
   r.name ||= metas['og:title'] || plain((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1]) || null;
   r.image ||= abs(metas['og:image'] || '');
   r.descr ||= (metas['og:description'] || metas.description || '').slice(0, 700) || null;
+  if (r.price === null && !own.length) { // en listsida: ge länkarna, så att rätt vara kan läsas i nästa steg
+    const by = new Map();
+    for (const m of html.matchAll(/<a\s([^>]*)>([\s\S]{0,4000}?)<\/a>/gi)) {
+      const u = abs(attr(' ' + m[1], 'href')); if (!u) continue;
+      const x = new URL(u); if (x.host !== here.host || x.pathname.length < 8 || x.href.replace(/#.*/, '') === here.href) continue;
+      const t = (plain(m[2]) || attr(' ' + m[1], 'title') || attr(' ' + m[1], 'aria-label') || attr((m[2].match(/<img[^>]*>/i) || [''])[0], 'alt') || '').slice(0, 170), k = x.origin + x.pathname + x.search;
+      if (t.length >= 6 && t.length > (by.get(k) || '').length) by.set(k, t);
+    }
+    r.items = [...by].map(([url, name]) => ({name, url})).sort((a, b) => /\d\s*(kr|:-)/.test(b.name) - /\d\s*(kr|:-)/.test(a.name) || /\d{4}/.test(b.url) - /\d{4}/.test(a.url)).slice(0, 150);
+  }
   // "Lägsta pris 30 dagar: 1 999 kr" är butikens lagstadgade uppgift.
   const text = plain(html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/gi, ' '));
   const m = text.match(/(?:lägsta (?:tidigare )?pris(?:et)?[^.\d]{0,40}30[- ]dag\w*|30[- ]dag\w*[^.\d]{0,12}(?:bästa|lägsta) pris|tidigare lägsta pris[^.\d]{0,30}(?:30 dag\w*)?)[^\d]{0,20}(\d[\d\s\u00a0.]{1,9}\d)\s*(?:kr|:-|sek)/i);
