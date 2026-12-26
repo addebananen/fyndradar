@@ -39,18 +39,20 @@ export const off = d => (d.ref_price > d.price ? Math.round(100 * (1 - d.price /
 export const pct = d => (d.ref_price > d.price ? (100 * (1 - d.price / d.ref_price)).toFixed(1).replace('.', ',') : '0') + '\u00a0%';
 export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const LEVEL = {super: 'Toppfynd', good: 'Bra pris', ok: 'Okej pris'};
-export const refName = d => ({avg30: 'PriceRunners jämförpris', prev_low: 'butikens lägsta senaste 30 dagarna', store_before: 'butikens förepris'}[d.ref_kind]);
-export const REF_SHORT = {avg30: 'Jämförpris', prev_low: 'Lägst 30 dagar', store_before: 'Förepris'};
+export const refName = d => ({avg30: 'PriceRunners jämförpris', prev_low: 'butikens lägsta senaste 30 dagarna', own: 'det lägsta appen har sett senaste 30 dagarna', store_before: 'butikens förepris', rrp: 'leverantörens rekommenderade pris'}[d.ref_kind]);
+export const REF_SHORT = {avg30: 'Jämförpris', prev_low: 'Lägst 30 dagar', own: 'Lägst 30 dagar', store_before: 'Förepris', rrp: 'Rek. pris'};
+// Går det att bevisa att priset har sänkts? Butikens förepris och rekommenderade priser är inga bevis.
+export const proven = d => ['avg30', 'prev_low', 'own'].includes(d.ref_kind);
 export const shops = d => d.stores + (d.stores_plus ? '+' : '') + (d.stores === 1 ? '\u00a0butik' : '\u00a0butiker');
 export const shop = d => (d.store === 'PriceRunner' ? null : d.store); // PriceRunner är ingen butik
 export const CAP = 64;
 
 // Samma regler som fynd.score i databasen, uppdelat så att appen kan visa varför: [rubrik, förklaring, poäng, max].
 export function scoreParts(d) {
-  const w = {store_before: .6, prev_low: .8}[d.ref_kind] ?? 1, share = d.ref_price ? Math.max(0, 1 - d.price / d.ref_price) : 0;
+  const w = {rrp: .35, store_before: .5, prev_low: .9}[d.ref_kind] ?? 1, why = {rrp: 'det inte säger vad varan har kostat i butiken', store_before: 'det inte går att kontrollera', prev_low: 'uppgiften kommer från butiken själv'}[d.ref_kind], share = d.ref_price ? Math.max(0, 1 - d.price / d.ref_price) : 0;
   const low = d.low_price, atLow = low && d.price <= low, near = low && d.price <= low * 1.03;
   return [
-    ['Rabatt', d.ref_price ? `${pct(d)} under ${refName(d)}${w < 1 ? `. Räknas till ${w * 100} %, eftersom butiken själv anger jämförelsen` : ''}` : 'Inget jämförelsepris hittades', Math.round(70 * Math.min(1, share / .5) ** .6 * w), 70],
+    ['Rabatt', d.ref_price ? `${pct(d)} under ${refName(d)}${w < 1 ? `. Räknas till ${Math.round(w * 100)} %, eftersom ${why}` : ''}` : 'Inget jämförelsepris hittades', Math.round(70 * Math.min(1, share / .5) ** .6 * w), 70],
     ['Lägsta pris', !low ? 'Inget tidigare lägstapris är känt' : d.price < low ? `Lägre än det tidigare lägsta, ${kr(low)}` : atLow ? 'Samma som det lägsta vi känner till' : near ? `${kr(d.price - low)} från det lägsta vi känner till, ${kr(low)}` : `Har kostat ${kr(low)}`, atLow ? 20 : near ? 12 : 0, 20],
     ['Jämförbarhet', d.stores >= 3 ? `${shops(d)} säljer varan` : 'Färre än tre butiker säljer varan, eller okänt antal', d.stores >= 3 ? 10 : 0, 10],
   ];
@@ -58,13 +60,15 @@ export function scoreParts(d) {
 // Hur mycket man kan lita på procentsatsen. Priset och lagret är alltid lästa från butikens egen sida.
 export function trust(d) {
   if (d.warn) return ['low', 'Läs det här först', d.warn];
-  if (d.ref_kind === 'store_before') return ['mid', 'Jämfört med butikens förepris', 'Priset stämmer, men förepriset kommer från butiken själv och kan vara tilltaget. Därför ger rabatten färre poäng.'];
-  if (d.ref_kind === 'prev_low') return ['high', 'Jämfört med butikens lägsta pris', 'Butiken visar sitt lägsta pris från de senaste 30 dagarna före rean. Det är det appen räknar mot.'];
-  if (d.stores >= 3) return ['high', 'Jämfört med andra butiker', `${shops(d)} säljer varan. Jämförpriset är PriceRunners, läst från varans sida.`];
-  return ['mid', 'Rimlig jämförelse', 'Jämförpriset är PriceRunners, men få butiker säljer varan.'];
+  if (d.ref_kind === 'rrp') return ['mid', 'Ingen bevisad rea', 'Butiken jämför med leverantörens rekommenderade pris, inte med vad varan har kostat hos dem. Den kan ha haft samma pris länge.'];
+  if (d.ref_kind === 'store_before') return ['mid', 'Rabatten går inte att bekräfta', 'Butiken visar ett förepris men ingen prishistorik. Appen sparar priset varje dag och vet efter en månad vad varan brukar kosta.'];
+  if (d.ref_kind === 'own') return ['high', 'Sänkningen är bekräftad', 'Appen har följt priset i minst en månad. Det har inte varit så här lågt de senaste 30 dagarna.'];
+  if (d.ref_kind === 'prev_low') return ['high', 'Sänkningen är bekräftad', 'Priset är lägre än butikens lägsta under 30 dagar före rean. Den uppgiften måste butiken visa enligt lag.'];
+  if (d.stores >= 3) return ['high', 'Sänkningen är bekräftad', `Priset är lägre än vad varan har kostat de senaste 30 dagarna enligt PriceRunner. ${shops(d)} säljer den.`];
+  return ['mid', 'Rimlig jämförelse', 'Priset är lägre än de senaste 30 dagarna enligt PriceRunner, men få butiker säljer varan.'];
 }
 // Varför ett sparat fynd inte går att köpa till det priset just nu.
-export const why = d => (d.stock === 'out' ? 'Slut i lager' : d.ref_price && d.price >= d.ref_price ? 'Rean är slut' : 'Inte bekräftat just nu');
+export const why = d => (d.stock === 'out' ? 'Slut i lager' : d.flat ? 'Samma pris i en månad, ingen rea' : d.ref_price && d.price >= d.ref_price ? 'Rean är slut' : 'Inte bekräftat just nu');
 
 // Samma regler som fynd.has_words: längre ord får stå mitt i ett ord, korta måste börja ett ord,
 // och en siffra i kanten får inte sitta ihop med fler siffror ("65" finns inte i "165").
