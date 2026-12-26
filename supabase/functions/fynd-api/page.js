@@ -76,10 +76,25 @@ export function readPage(html, url) {
     }
     r.items = [...by].map(([url, name]) => ({name, url})).sort((a, b) => /\d\s*(kr|:-)/.test(b.name) - /\d\s*(kr|:-)/.test(a.name) || /\d{4}/.test(b.url) - /\d{4}/.test(a.url)).slice(0, 150);
   }
-  // "Lägsta pris 30 dagar: 1 999 kr" är butikens lagstadgade uppgift.
-  const text = plain(html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/gi, ' '));
-  const m = text.match(/(?:lägsta (?:tidigare )?pris(?:et)?[^.\d]{0,40}30[- ]dag\w*|30[- ]dag\w*[^.\d]{0,12}(?:bästa|lägsta) pris|tidigare lägsta pris[^.\d]{0,30}(?:30 dag\w*)?)[^\d]{0,20}(\d[\d\s\u00a0.]{1,9}\d)\s*(?:kr|:-|sek)/i);
-  if (m) r.low30 = money(m[1].replace(/[.\s\u00a0]/g, ''));
+  const body = html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ');
+  // Överstruket pris som står intill varans eget pris, nära rubriken. Andra varor längre ner på sidan räknas inte.
+  if (r.price && !r.before) {
+    const h1 = Math.max(0, body.search(/<h1[\s>]/i)), now = new RegExp('(^|[^\\d])' + String(r.price).replace(/\B(?=(\d{3})+$)/g, '(?:[\\s.\u00a0]|&nbsp;|&#160;|&#xA0;)?') + '(?!\\d)'), at = body.slice(h1).search(now);
+    if (at >= 0) {
+      const p0 = h1 + at, from = Math.max(h1, p0 - 900), part = body.slice(from, p0 + 1600); let best = null;
+      for (const m of part.matchAll(/<(?:s|del|strike)[\s>]|<[a-z]+\s[^>]*class="[^"]*(?:old-?_?price|oldprice|crossed|comparison-price|compare-?price|strike-price__price|line-through|was-price|before-price|regular-price|prisord)[^"]*"[^>]*>/gi)) {
+        const n = plain(part.slice(m.index, m.index + 420)).match(/^\D{0,30}?(\d{1,3}(?:[\s\u00a0.]\d{3})+|\d{2,7})(?:[,.]\d\d)?(?!\d)/), v = n && money(n[1].replace(/[\s\u00a0.]/g, '')), d = Math.abs(from + m.index - p0);
+        if (v > r.price && v < r.price * 12 && (!best || d < best.d)) best = {v, d};
+      }
+      r.before = best?.v ?? null;
+    }
+  }
+  // "Lägsta pris 30 dagar: 1 999 kr" är butikens lagstadgade uppgift. Är den samma som dagens pris räknar butiken med rean själv, och då säger den inget.
+  const text = plain(body), NUM = '(\\d[\\d\\s\\u00a0.]{0,9}\\d)\\s*(?:kr|:-|sek)';
+  const m = text.match(new RegExp('lägsta (?:tidigare )?pris(?:et)?[^.\\d]{0,40}(?:1-)?30[- ]dag\\w*[^\\d]{0,60}' + NUM, 'i')) || text.match(new RegExp('30[- ]dag\\w*[^.\\d]{0,12}(?:bästa|lägsta) pris[^\\d]{0,20}' + NUM, 'i')) || text.match(new RegExp('tidigare lägsta pris[^\\d]{0,20}' + NUM, 'i'));
+  const lp = body.match(/class="price-history-lowest-price"[^>]*>\s*([\d\s]+)/i);
+  if (lp) r.low30 = money(lp[1]); else if (m) r.low30 = money(m[1].replace(/[.\s\u00a0]/g, ''));
+  if (r.low30 === r.price) r.low30 = null;
   return r;
 }
 

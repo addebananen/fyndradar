@@ -37,3 +37,10 @@ test('PriceRunner: jämförpris, säljare och listor', () => {
   const l = readCompare(pay({products: [{name: 'A', url: '/pl/1-1/x', lowestPrice: {amount: '750.00'}, priceDrop: {oldPrice: {amount: '1000.00'}}, previewMerchants: {count: 3, merchants: [{name: 'POWER'}]}}]}), 'https://www.pricerunner.se/deals');
   assert.deepEqual(l.items, [{name: 'A', url: 'https://www.pricerunner.se/pl/1-1/x', price: 750, was: 1000, pct: 25, shops: 3, seen_at: ['POWER']}]);
 });
+test('överstruket pris intill varans pris läses, men inte andra varors, och lägsta pris som är dagens pris räknas inte', () => {
+  const p = ld({'@type': 'Product', offers: offer(1399)});
+  const r = readPage(p + '<h1>Lampa</h1><span class="price">1 399 kr</span> <span class="x_oldPrice"><span>2 499 kr</span></span><p>Vårt lägsta pris 1-30 dagar innan prissänkning 1 995 kr</p>', U);
+  assert.deepEqual([r.before, r.low30], [2499, 1995]);
+  assert.equal(readPage(p + '<h1>Lampa</h1><b>1&nbsp;399 kr</b>' + ' '.repeat(3000) + '<s>9 999 kr</s>', U).before, null);
+  assert.equal(readPage(p + '<h1>Lampa</h1><b>1 399:-</b><p>Lägsta priset senaste 30 dagarna 1 399 kr</p>', U).low30, null);
+});
