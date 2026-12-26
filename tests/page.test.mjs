@@ -50,3 +50,7 @@ test('texten på sidan går före koden när varan är beställningsvara eller s
   assert.equal(p('Vit: 2 par i lager Svart: Beställningsvara'), 'in'); assert.equal(p('Tillfälligt slut'), 'out'); assert.equal(p('Inte i lager online'), 'out');
   assert.equal(p('I lager'), 'in'); assert.equal(p('Leverans 1-3 dagar'), 'in'); assert.equal(p('I lager om 3-4 veckor'), 'out');
 });
+test('"Tid. lägsta pris" räknas som lägsta pris 30 dagar', () => {
+  const r = readPage(ld({'@type': 'Product', name: 'Lampa', offers: offer(400)}) + '<h1>Lampa</h1><b>400 SEK</b> <s>799 SEK</s> <p>Tid. lägsta pris: 591 SEK</p>', 'https://x.se/a');
+  assert.equal(r.low30, 591);
+});
