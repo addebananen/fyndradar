@@ -1,15 +1,19 @@
 # Fyndradar
 
-Adrians personliga deal-radar. Claude letar priser två gånger om dagen, sätter poäng på dem och skickar en notis när något på listan får bra pris. Fungerar som app på iPhone (via hemskärmen) och i webbläsaren på datorn.
+Adrians personliga deal-radar. Servern läser pris, lager och bild direkt från butikernas egna sidor varje timme. Claude väljer ut det bästa två gånger om dagen, och du får en notis när något på listan får bra pris. Fungerar som app på iPhone (via hemskärmen) och i webbläsaren på datorn.
 
 **Appen:** https://addebananen.github.io/fyndradar/
 
 ## Så hänger det ihop
 
-1. **Claude** kör en sökrunda (instruktionen finns i [SCAN.md](SCAN.md)) och sparar fynden i databasen.
-2. **Databasen** (Supabase, schemat `fynd`) räknar poäng, för prishistorik, matchar mot listan och skapar notiser.
-3. **`fynd-api`** (Edge Function) är enda vägen in för appen och skickar push-notiserna.
+1. **Roboten** (`fynd-api` och schemat `fynd`) läser butikernas reasidor morgon och kväll och öppnar varje vara. Den läser om alla fynd i appen varje timme, och en gång till när du öppnar ett fynd.
+2. **Claude** kör en sökrunda (instruktionen finns i [SCAN.md](SCAN.md)): väljer, granskar och skriver omdömen. Claude anger aldrig ett pris, det tas alltid från butikens sida.
+3. **Databasen** (Supabase, schemat `fynd`) räknar poäng, för prishistorik, matchar mot listan och skapar notiser.
 4. **Appen** (`app/`) är ren HTML, CSS och JavaScript utan byggsteg.
+
+Ett fynd visas bara om butiken har det i lager, priset är läst de senaste fyra timmarna och det är lägre än jämförelsen. Slutar något stämma försvinner det av sig självt.
+
+Roboten presenterar sig som `Fyndradar/1.0`, följer butikernas robots.txt och slutar läsa så fort en butik säger nej. Butiker som inte släpper in den (bland andra Elgiganten, NetOnNet, Webhallen, Inet och Ikea) är inte med.
 
 ## Poängen
 
@@ -19,7 +23,7 @@ Adrians personliga deal-radar. Claude letar priser två gånger om dagen, sätte
 | Lägsta kända pris | 20, eller 12 inom 3 % från det |
 | Minst tre butiker att jämföra | 10 |
 
-Butikens uppgivna 30-dagarslägsta räknas till 80 % och butikens eget förepris till 60 %. Osäkra priser, och priser som inte är kontrollerade på produktsidan, stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/003_facts.sql` och `004_accuracy.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
+Butikens uppgivna 30-dagarslägsta räknas till 80 % och butikens eget förepris till 60 %. Fynd med en varning stannar på 64. Toppfynd är 65 poäng eller mer, bra pris 40 eller mer. Samma regler finns i `supabase/003_facts.sql` och `004_accuracy.sql` och `app/logic.js`, och testerna kontrollerar att de stämmer överens.
 
 ## Utveckla
 

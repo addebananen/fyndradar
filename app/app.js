@@ -43,7 +43,7 @@ const deal = id => S.deals.find(d => d.id === id);
 const mine = () => new Set(S.watches.filter(w => w.active).flatMap(w => w.deals));
 const pts = d => (d.ref_price || d.low_price ? d.score : null); // utan jämförelse finns ingen poäng att visa
 const soft = d => d.ref_kind === 'store_before';
-const place = d => [shop(d), d.condition === 'bstock' && 'fyndvara', d.condition === 'used' && 'begagnad', 'i lager'].filter(Boolean).join(', ');
+const place = d => [shop(d), d.condition === 'bstock' && 'fyndvara', d.condition === 'used' && 'begagnad', 'i\u00a0lager'].filter(Boolean).join(', ');
 const checked = () => S.deals.map(d => d.checked_at).filter(Boolean).sort().at(-1);
 // Butikens produktbild. Saknas den, eller går den inte att hämta, visas kategorins ikon.
 const pic = (d, c = '', lazy = true) => `<span class="pic ${c}">${d.image ? `<img src="${esc(d.image)}" alt="" ${lazy ? 'loading="lazy"' : ''} decoding="async" referrerpolicy="no-referrer">` : ''}${icon(cat(d.category)[2])}</span>`;
@@ -82,7 +82,7 @@ function sorted(ds) {
 const live = () => S.deals.filter(d => !S.expired.includes(d.id));
 function viewDeals() {
   const all = live(), my = mine(), rank = (a, b) => b.score - a.score || off(b) - off(a), ok = all.filter(d => !d.warn && d.ref_price > d.price).sort(rank);
-  const own = ok.find(d => my.has(d.id) && d.level !== 'ok'), best = own || ok[0];
+  const top1 = ok[0], mineBest = ok.find(d => my.has(d.id) && d.level !== 'ok'), own = mineBest && mineBest.score >= top1.score - 15 ? mineBest : null, best = own || top1;
   if (!best) return `<section class="hero"><div class="scene-wrap">${scene(undefined, 'Neonstad i solnedgång')}</div>${top()}</section><div class="empty"><h2>Inga fynd just nu</h2><p>Claude letar igen ${nextScan(S.settings?.scan_times) ? 'klockan ' + clock(nextScan(S.settings.scan_times)) : 'snart'}. Lägg till det du är ute efter så länge, så letar den efter just det.</p><button class="btn" data-act="tab" data-v="lista">Lägg till på min lista</button></div>`;
   const cats = CATS.filter(c => all.some(d => d.category === c[0]));
   return `<section class="hero">${scene(best.score, `Dagens bästa fynd har ${best.score} poäng av 100`)}${top()}
