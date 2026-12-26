@@ -68,7 +68,7 @@ export function readPage(html, url) {
   r.descr ||= (metas['og:description'] || metas.description || '').slice(0, 700) || null;
   if (r.price === null && !own.length) { // en listsida: ge länkarna, så att rätt vara kan läsas i nästa steg
     const by = new Map();
-    for (const m of html.matchAll(/<a\s([^>]*)>([\s\S]{0,4000}?)<\/a>/gi)) {
+    for (const m of html.replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').matchAll(/<a\s([^>]*)>([\s\S]{0,4000}?)<\/a>/gi)) {
       const u = abs(attr(' ' + m[1], 'href')); if (!u) continue;
       const x = new URL(u); if (x.host !== here.host || x.pathname.length < 8 || x.href.replace(/#.*/, '') === here.href) continue;
       const t = (plain(m[2]) || attr(' ' + m[1], 'title') || attr(' ' + m[1], 'aria-label') || attr((m[2].match(/<img[^>]*>/i) || [''])[0], 'alt') || '').slice(0, 170), k = x.origin + x.pathname + x.search;
