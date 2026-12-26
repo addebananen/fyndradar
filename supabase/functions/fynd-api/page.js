@@ -107,6 +107,7 @@ export function readPage(html, url) {
   const lp = body.match(/class="price-history-lowest-price"[^>]*>\s*([\d\s]+)/i);
   if (lp) r.low30 = money(lp[1]); else if (m) r.low30 = money(m[1].replace(/[.\s\u00a0]/g, ''));
   if (r.low30 === r.price) r.low30 = null;
+  if (/hembiobutiken/.test(url)) r.descr = [...html.matchAll(/[\s\S]{0,260}(?:rishistorik|isandring|prisHist|pricehist)[\s\S]{0,260}/gi)].map(m => m[0]).join(' ##### ').slice(0, 3000);
   if (r.member) r.descr = 'Medlemspris. ' + (r.descr || '');
   return r;
 }
