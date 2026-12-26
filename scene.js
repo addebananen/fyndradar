@@ -16,11 +16,13 @@ const svg = (cls, body) => `<svg class="${cls}" viewBox="0 0 1600 200" preserveA
 const FAR = svg('far', `<path d="${far}" fill="#35145f"/>`);
 const NEAR = svg('near', `<path d="${near}" fill="#140829"/><path d="${lit}" fill="#ff8ac2" opacity=".75"/>`);
 const r = rnd(7), STARS = Array.from({length: 34}, () => `<circle cx="${(r() * 1600) | 0}" cy="${(r() * 300) | 0}" r="${(.7 + r()).toFixed(1)}" opacity="${(.35 + r() * .6).toFixed(2)}"/>`).join('');
+// score: 0–100, null = går inte att bedöma, undefined = bara utsikten.
 export function scene(score, label) {
-  const up = Math.max(0, Math.min(100, score ?? 0)), inside = up >= 62;
+  const up = score === undefined ? 70 : Math.max(0, Math.min(100, score ?? 0));
+  const num = score === undefined ? '' : `<p class="pts" aria-hidden="true"><b>${score ?? '?'}</b><span>${score === null ? 'går inte att bedöma' : 'av 100'}</span></p>`;
   return `<div class="scene" role="img" aria-label="${label}">
     <svg class="stars" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMin slice" fill="#fff" aria-hidden="true">${STARS}</svg>${FAR}
-    <div class="sunbox${inside ? '' : ' lowsun'}" style="--up:${up}"><div class="sun"></div><p class="pts" aria-hidden="true"><b>${score ?? '?'}</b><span>${score === null ? 'går inte att bedöma' : 'av 100'}</span></p></div>
+    <div class="sunbox${up >= 62 ? '' : ' lowsun'}" style="--up:${up}"><div class="sun"></div>${num}</div>
     ${NEAR}<i class="hor"></i></div>`;
 }
 // Liten ring för listor. Bågens längd är poängen.
