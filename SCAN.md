@@ -33,7 +33,8 @@ Välj 10 till 30 nya fynd. Tänk som Adrian: vad hade han velat veta om?
 
 - **Nya hemmet** går först. Färgtema: valnöt, vitt och beige, svart. Soffa, säng, tv-bänk, matplats, mattor, speglar, lampor, kök och knivar.
 - **Teknik:** gamingskärm, gamingdator med RTX 4070 Ti eller bättre, tv, hemmabio och surroundpaket, helst i valnöt.
-- **Musik:** gitarr, synt, studio.
+- **Musik:** akustiska gitarrer, basar (elbas och akustisk bas), basförstärkare, synt, studio. Inga elgitarrer och inga gitarrförstärkare.
+- **Pris över tid:** välj först varor vars pris är det lägsta någonsin, eller nära det, enligt PriceRunner.
 - Välj hellre tio saker man blir glad av än fyrtio småsaker. Hoppa över reservdelar, tillbehör, barnprylar, julpynt och fula udda färger.
 - Samma vara säljs ofta hos Trademax, Chilli och Furniturebox. Ta med den en gång.
 
@@ -58,6 +59,8 @@ En ny reasida hos en butik som redan finns läggs till så här: `insert into fy
 - Vill du bevisa ett `store_before`: läs varans sida hos PriceRunner och använd `avg30`. Servern sparar också priset varje dag för allt den läser, och efter en månad använder den sin egen historik.
 - **Elektronik med bara butikens förepris (`store_before`):** kontrollera att den inte säljs billigare överallt. Läs varans sida hos PriceRunner med `fynd.probe` (adressen `https://www.pricerunner.se/pl/…`, inte `/sp/` eller `/results`, och högst tio per runda). Kostar varan lika mycket hos alla sedan länge är det inget fynd: hoppa över den.
 - Visar PriceRunner ett prisfall används det i stället: `ref_kind: "avg30"` och `source_url` till PriceRunner-sidan.
+- **Skriv i `verdict` hur priset står sig:** rekord, nära rekord eller bara sänkt mot de senaste 30 dagarna. Påstå inget om i fjol utan källa, och jämför med `low_price` i `fynd.deals` innan du skriver "lägsta någonsin".
+- **Kända läsfel:** hos Thomann kan `low30` på varans sida komma från en annan vara. Spara bara om deras kampanjlista (till exempel `https://www.thomann.se/hotdeals_GF_elbas.html`) visar samma "30-dagars bästa pris". Hos Ljudfokus är `low30` på paket summan av delarna, så spara inga paket därifrån.
 - **Medlemspris** (beskrivningen börjar med "Medlemspris", eller det står på sidan): skriv det i `facts`.
 - `warn` används för verkliga nackdelar, till exempel att en klocka inte fungerar med iPhone. Poängen stannar då på 64.
 - Skriv inga priser eller procent i `verdict`. Priset uppdateras varje timme, texten gör det inte.
